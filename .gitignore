@@ -5,3 +5,7 @@ test-results
 playwright-report
 *.local
 .env
+.tmp/
+src/routeTree.gen.ts
+.tools
+design/review
