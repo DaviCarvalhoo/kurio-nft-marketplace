@@ -1,10 +1,10 @@
-# Fundação Kurio — Fase 1
+# Arquitetura — Kurio NFT Marketplace
 
 ## Fronteiras
 
 `src/contracts` é a fonte dos schemas Zod e dos tipos compartilhados. `src/mocks` contém todos os dados fictícios, persistência, cenários e regras do servidor simulado. Componentes e hooks acessam REST exclusivamente por `src/lib/http.ts`; nenhum resultado fictício é construído no cliente. `src/features` agrupa APIs, hooks e componentes por domínio. `src/routes` registra rotas por arquivos; o plugin/CLI TanStack gera `src/routeTree.gen.ts`.
 
-Tailwind 4 define os tokens do brief em `@theme`. Os componentes em `src/components/ui` seguem as composições shadcn, usam Radix e foram retematizados. Roboto Mono 400/500/700 é importada do pacote local. A Fase 1 usa telas funcionais simples; não pretende concluir a composição final do Figma.
+Tailwind 4 define os tokens do brief em `@theme`. Os componentes em `src/components/ui` seguem as composições shadcn, usam Radix e foram retematizados. Roboto Mono 400/500/700 é importada do pacote local.
 
 ## Contratos REST
 
@@ -69,15 +69,31 @@ O binding suporta namespace padrão e eventos textuais; não há polling Engine.
 
 Labels, semântica de formulário, erros associados a formulário/campos, foco visível e toasts/status acessíveis. Dialog/Sheet Radix gerenciam foco e teclado. Skeletons usam shimmer com movimento desativado por `prefers-reduced-motion`. Textos de erro usam uma cor adicional clara para legibilidade no tema escuro. Mobile usa menu em Sheet, layouts empilhados e controles com alvos de toque.
 
-Nenhuma arte foi substituída. `scripts/optimize-images.mjs` copia originais para `src/assets/originals` (sem importá-los) e gera WebP/AVIF 400/800/1200 px. Somente variantes otimizadas entram no glob do bundle. Geração inicial nesta sessão usou ferramentas locais disponíveis, pois a instalação de Sharp foi bloqueada; o script solicitado permanece em Sharp para execuções reproduzíveis.
+Nenhuma arte foi substituída. `scripts/optimize-images.mjs` copia originais para `src/assets/originals` (sem importá-los) e gera WebP/AVIF 400/800/1200 px. Somente variantes otimizadas entram no glob do bundle.
 
-## Limitações e próximos passos
+## Limitações
 
-- A Fase 2A usa dependências, lockfile e worker já presentes no repositório. Evidência das verificações executadas em `docs/VERIFICATION.md`.
-- Composição final do Figma, baselines visuais definitivas, auditoria Lighthouse e deploy não são entregas concluídas da Fase 1.
-- O reset é integral por aba. Persistência pode falhar se localStorage estiver indisponível ou cheio; a simulação não é indicada para dados reais.
+- O reset é integral por aba. A simulação roda em uma aba e não sincroniza abas concorrentes como um servidor remoto.
+- O banco simulado fica no localStorage do navegador: não representa isolamento de segurança de backend real. Hash SHA-256/WebCrypto é suficiente para a demonstração, não para produção.
+- O binding Socket.IO suporta namespace padrão e eventos textuais (sem polling, ACKs, anexos binários ou namespaces customizados).
+- No build, `tough-cookie` é trocado por um substituto mínimo (`src/mocks/vendor/tough-cookie-lite.ts`): o MSW só o usa para emular cookies nos handlers e a aplicação não usa cookies (sessão por `Authorization: Bearer`). Handlers MSW não recebem cookies emulados.
+- Service workers exigem localhost ou HTTPS.
 
-## Interface — fase 2B
+## Performance
+
+Medição: `pnpm lighthouse` (build de produção, `vite preview`, mocks ligados, 3 medições por página e perfil, mediana). Resultado: Performance mobile 94 (início) e 96 (detalhe), desktop 100 e 100; Accessibility 99 a 100; Best Practices e SEO 100. LCP mobile ~2,6 s, CLS ≤ 0,007, TBT ≤ 181 ms.
+
+O caminho crítico de uma SPA com mocks no navegador é serial: HTML, entrada, MSW + service worker, app, chamada à API e só então a imagem do NFT. O que mais pesou e o que foi feito:
+
+- **Bundle do MSW:** `tough-cookie` + `tldts` somavam ~60 KB gzip sem uso. Substituídos por um stub (ver Limitações). Performance mobile subiu de 88 para 94.
+- **LCP:** a primeira imagem do catálogo é o LCP no mobile. Os dois primeiros cards e a arte do hero/detalhe usam `loading="eager"` e `fetchpriority="high"`; os demais, `lazy`. Imagens em WebP/AVIF 400/800/1200 com `srcset`/`sizes` e dimensões fixas (CLS ~0).
+- **Divisão de código:** `autoCodeSplitting` do TanStack Router; carrossel, rodapé e o cliente Socket.IO fora do chunk inicial.
+- **Testado e descartado:** `modulepreload` do chunk do app em paralelo ao MSW. No 4G simulado, a disputa de banda piorou o LCP (88 para 86).
+- **Acessibilidade e SEO:** área de toque de 24 px nas bolinhas do carrossel (mantendo os 12 px visuais), `role="img"` na nota em estrelas, `robots.txt` e favicon.
+
+Nenhuma simplificação exclusiva para a auditoria: as páginas carregam imagens, fontes, mocks e tempo real como no uso normal.
+
+## Interface e decisões de UX
 
 As nove telas e suas adaptações mobile usam os tokens, fonte local e artes de `design/BRIEF.md`. Os 15 prints foram inspecionados com a ferramenta de imagem; medidas complementares vieram de `design/metadata.xml`. Header/footer, cards, steppers, imagens responsivas, menu de conta e carrosséis são compartilhados. As diferenças intencionais estão em [design/DESVIOS.md](design/DESVIOS.md).
 
@@ -89,4 +105,4 @@ Antes do POST de pedido, a interface consulta novamente a cotação, compara ite
 
 O autoCodeSplitting do Router permanece habilitado; rodapé e Embla/carrosséis têm chunks separados. O transporte Socket.IO passou a ser importado depois da primeira renderização. Uma geração cancela importações atrasadas após logout/desmontagem, preservando isolamento e descarte de eventos da fundação. O chunk principal medido caiu de aproximadamente 541 kB para 509 kB (163 kB gzip); o mock MSW também possui custo próprio, necessário na demonstração.
 
-Capturas de todas as rotas em 1440, 768 e 390 estão em `design/review/`, incluindo páginas inteiras e primeiros viewports mobile. Baselines dos quatro fluxos principais estão em `tests/visual/foundation.spec.ts-snapshots/`. As verificações de reflow incluem largura efetiva de 720 px, correspondente a 200% em uma janela de 1440 px. Resultados de execução atualizados em `docs/VERIFICATION.md`.
+Capturas de todas as rotas em 1440, 768 e 390 estão em `design/review/`, incluindo páginas inteiras e primeiros viewports mobile. Baselines dos quatro fluxos principais estão em `tests/visual/foundation.spec.ts-snapshots/`. As verificações de reflow incluem largura efetiva de 720 px, correspondente a 200% em uma janela de 1440 px.

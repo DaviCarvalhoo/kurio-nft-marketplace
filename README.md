@@ -1,6 +1,8 @@
 # Kurio NFT Marketplace
 
-Fundação do desafio frontend, com correções funcionais de `design/FASE2A.md`. A reprodução final dos frames pertence à Fase 2B.
+Marketplace de NFTs do desafio frontend: React 19 + TypeScript, TanStack Router e Query, Axios, Tailwind 4 + shadcn/ui, MSW (REST e Socket.IO simulados), Playwright e Lighthouse. Layout em `design/screens` (frames do Figma).
+
+**Demo:** URL_DO_DEPLOY
 
 ## Execução
 
@@ -15,18 +17,18 @@ pnpm dev
 
 Abra **http://127.0.0.1:5177**. A porta é fixa e exclusiva para evitar executar testes contra outro projeto local. `pnpm install` gera o service worker oficial do MSW em `public/mockServiceWorker.js` e executa o pipeline Sharp. É possível repetir com `pnpm exec msw init public --save` e `pnpm optimize:images`.
 
-| Comando                | Objetivo                                                    |
-| ---------------------- | ----------------------------------------------------------- |
-| `pnpm dev`             | Desenvolvimento com mocks por padrão                        |
-| `pnpm typecheck`       | Gerar a árvore de rotas e verificar TypeScript strict       |
-| `pnpm lint`            | ESLint flat config                                          |
-| `pnpm build`           | Typecheck e build otimizado                                 |
-| `pnpm preview`         | Servir o build local                                        |
-| `pnpm test:e2e`        | Playwright Chromium em 1440 e 390 px                        |
-| `pnpm test:visual`     | Verificação inicial de overflow; baselines finais na Fase 2 |
-| `pnpm format`          | Prettier                                                    |
-| `pnpm optimize:images` | PNG originais → WebP/AVIF em 400/800/1200 px                |
-| `pnpm lighthouse`      | Placeholder explícito da Fase 1; não realiza auditoria      |
+| Comando                | Objetivo                                                              |
+| ---------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`             | Desenvolvimento com mocks por padrão                                  |
+| `pnpm typecheck`       | Gerar a árvore de rotas e verificar TypeScript strict                 |
+| `pnpm lint`            | ESLint flat config                                                    |
+| `pnpm build`           | Typecheck e build otimizado                                           |
+| `pnpm preview`         | Servir o build local                                                  |
+| `pnpm test:e2e`        | Playwright Chromium em 1440 e 390 px                                  |
+| `pnpm test:visual`     | Regressão visual (início, detalhe, carrinho, pagamento) e reflow 200% |
+| `pnpm format`          | Prettier                                                              |
+| `pnpm optimize:images` | PNG originais → WebP/AVIF em 400/800/1200 px                          |
+| `pnpm lighthouse`      | Build + preview + 3 medições por página/perfil (mediana)              |
 
 Antes dos testes: `pnpm exec playwright install chromium`. O relatório é escrito em `playwright-report/`, com traces e screenshots das falhas em `test-results/`.
 
@@ -101,50 +103,64 @@ window.__kurioMocks.reconnectSocket()
 
 Eventos podem incluir `version` para exercitar pacotes antigos. A API de controle altera o banco do mock e publica no transporte; não chama setters ou o cache do cliente. É possível avançar pedidos enquanto o socket está desconectado e recuperar o resultado via REST após reconexão/refresh.
 
-## Estado desta entrega e verificações
+## Testes (Playwright)
 
-Consulte [ARCHITECTURE.md](ARCHITECTURE.md) para contratos, cache, sessão e limitações. Consulte [docs/VERIFICATION.md](docs/VERIFICATION.md) para a evidência exata da sessão de implementação.
-
-No sandbox offline, use `.tools/node.exe` e os bins instalados em `node_modules`, conforme `.tools/README.txt`. Não é necessário instalar pacotes para executar a Fase 2A.
-
-Smoke completo, em PowerShell:
-
-```powershell
-$env:SMOKE_PORT='5177'
-.tools/node.exe scripts/smoke.mjs
+```sh
+pnpm exec playwright install chromium
+pnpm test:e2e        # fluxos E2E em chromium-desktop (1440) e chromium-mobile (390)
+pnpm test:visual     # regressão visual com baselines versionadas
+pnpm exec playwright show-report
 ```
 
-O script inicia e encerra um Vite e um Chromium por cenário, em sequência. Cobre catálogo, busca/filtros e URL, detalhe, carrinho persistido, login, compra confirmada, pagamento recusado e timeout real com recuperação idempotente após refresh. Observa os frames Engine.IO/Socket.IO recebidos pelo cliente, verifica a atualização da interface e falha em erros do console. Também mantém uma conexão ociosa por 31 segundos para verificar os heartbeats. Resultados e frames ficam em `test-results/smoke/`; falhas incluem trace.
+Cada teste parte de um estado isolado (`window.__kurioMocks.reset()`), com latência, prazo dos pedidos e disparo de eventos controlados pela API de mocks. O REST passa pelos handlers MSW e o tempo real pelo `socket.io-client` real. Relatório HTML em `playwright-report/`; traces e screenshots das falhas em `test-results/`. Um worker, para resultados estáveis.
 
-A porta padrão do script é 5173, mas este sandbox recusa essa porta com `EACCES`; 5177 é a alternativa validada. Para a suíte existente sem pnpm no PATH:
+| Roteiro do desafio                                           | Onde                                      |
+| ------------------------------------------------------------ | ----------------------------------------- |
+| 1. Busca, filtros, ordenação, paginação, histórico           | `foundation.spec.ts`                      |
+| 2. Detalhe direto e NFT inexistente                          | `foundation.spec.ts`                      |
+| 3. Cadastro, login, expiração, logout, troca de usuário      | `coverage.spec.ts`, `foundation.spec.ts`  |
+| 4. Favoritos com falha e rollback                            | `recovery.spec.ts`                        |
+| 5. Carrinho, quantidades, cupom, refresh e login             | `foundation.spec.ts`, `interface.spec.ts` |
+| 6. Compra completa até o recibo                              | `foundation.spec.ts`                      |
+| 7. Pagamento recusado, clique repetido, timeout idempotente  | `coverage.spec.ts`, `recovery.spec.ts`    |
+| 8. Perfil, avatar, senha, carteiras e validações             | `interface.spec.ts`, `coverage.spec.ts`   |
+| 9. Preço/estoque via Socket.IO durante o checkout            | `recovery.spec.ts`                        |
+| 10. Eventos duplicados/antigos, desconexão e pedido pendente | `foundation.spec.ts`, `coverage.spec.ts`  |
+| 11. Teclado, foco em diálogos, validação                     | `coverage.spec.ts`, `interface.spec.ts`   |
+| 12. Skeletons em carregamento lento, falha e nova tentativa  | `coverage.spec.ts`                        |
 
-```powershell
-$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '.tools/ms-playwright').Path
-$env:PLAYWRIGHT_VITE_COMMAND='.tools\node.exe node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5177'
-.tools/node.exe node_modules/@playwright/test/cli.js test
-```
+Smoke de ponta a ponta com frames Socket.IO e heartbeat: `node scripts/smoke.mjs` (porta 5177).
 
-O Playwright usa um worker. Execute a suíte e o smoke separadamente para manter apenas um servidor/navegador ativo. Deploy, fidelidade visual final, baselines definitivas e auditorias Lighthouse pertencem às próximas etapas do desafio. Nenhum commit é necessário nesta fase.
+## Reproduzindo os fluxos de falha
 
-## Fase 2B — interface
+Com `pnpm dev` aberto, use `/dev/mocks` ou o console:
 
-A interface segue os frames de `design/screens`, com adaptações em 1440, 768 e 390 px. Consulte `design/DESVIOS.md` para diferenças de dados dinâmicos e ajustes de acessibilidade. As capturas locais estão em `design/review/`; as baselines Playwright estão versionadas em `tests/visual/foundation.spec.ts-snapshots/`.
+- **Pagamento recusado:** `?scenario=payment-declined`, entre e finalize a compra. O recibo não aparece e os itens continuam no carrinho.
+- **Timeout com recuperação:** `?scenario=order-timeout`, confirme a compra, recarregue e use “Recuperar pedido”: volta o mesmo pedido (mesma `Idempotency-Key`).
+- **Preço alterado no checkout:** abra o checkout e rode `window.__kurioMocks.emit({ type: 'nft.updated', resource: { type: 'nft', id: 'nft-1' }, payload: { priceEth: '2.75' } })`. O resumo muda e a confirmação exige aceitar os novos valores.
+- **Sessão expirada:** logado, `?scenario=session-expired` e navegue para uma área privada; o login retoma a página.
+- **Conexão perdida com pedido pendente:** `setOrderDelay(60000)`, confirme, `disconnectSocket()`, `advanceOrder(id, 'confirmed')`, `reconnectSocket()`: a reconciliação via REST mostra o pedido confirmado.
+- **Carregamento lento e falhas HTTP:** `slow`, `variable-latency`, `offline`, `http-500`, `http-4xx`.
 
-Fluxos de demonstração: busca pelo ícone no desktop, filtros pelo botão ao lado da busca no mobile, compra no detalhe, cupom `KURIO10`, checkout com revisão e conexão simulada. Carteiras sem cadastro ficam indisponíveis até serem cadastradas na conta. No checkout mobile, os dados do formulário ficam em “Editar dados do colecionador”.
+## Lighthouse
 
-A suíte roda com um worker, um Vite e um Chromium por vez. Para reutilizar um Vite que você mesmo iniciou na porta 5177, defina `PLAYWRIGHT_REUSE_SERVER=true`; por padrão, a suíte inicia seu próprio servidor. O smoke usa a porta 5177 e gerencia seu servidor, portanto encerre o Vite anterior antes de executá-lo.
+`pnpm lighthouse` faz o build, sobe `vite preview` com os mocks ligados e mede início e detalhe em mobile e desktop, 3 vezes cada (Chrome novo por medição), salvando HTML/JSON e a mediana em `reports/lighthouse/`.
 
-No sandbox sem pnpm no PATH, os executáveis equivalentes são:
+| Página  | Perfil  | Performance | Accessibility | Best Practices | SEO |   LCP |   CLS |    TBT |
+| ------- | ------- | ----------: | ------------: | -------------: | --: | ----: | ----: | -----: |
+| Início  | mobile  |          94 |           100 |            100 | 100 | 2,6 s | 0,001 | 181 ms |
+| Detalhe | mobile  |          96 |            99 |            100 | 100 | 2,6 s | 0,007 | 137 ms |
+| Início  | desktop |         100 |           100 |            100 | 100 | 0,7 s | 0,001 |   0 ms |
+| Detalhe | desktop |         100 |           100 |            100 | 100 | 0,7 s |     0 |   0 ms |
 
-```powershell
-.tools/node.exe node_modules/@tanstack/router-cli/bin/tsr.cjs generate
-.tools/node.exe node_modules/typescript/bin/tsc --noEmit
-.tools/node.exe node_modules/eslint/bin/eslint.js .
-.tools/node.exe node_modules/vite/bin/vite.js build
-$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '.tools/ms-playwright').Path
-$env:PLAYWRIGHT_VITE_COMMAND='.tools\node.exe node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5177'
-.tools/node.exe node_modules/@playwright/test/cli.js test
-.tools/node.exe scripts/smoke.mjs
-```
+Ambiente, versões e condições em `reports/lighthouse/summary.md`. Análise em [ARCHITECTURE.md](ARCHITECTURE.md#performance).
 
-Depois de mudanças visuais intencionais, revise os prints antes de atualizar as baselines com `pnpm test:visual --update-snapshots`. Lighthouse e deploy continuam pertencendo às etapas posteriores do desafio.
+## Deploy
+
+Vercel: build `pnpm build`, saída `dist`, mocks ligados (`VITE_ENABLE_MOCKS=true`). O `vercel.json` reescreve as rotas para `index.html`, então acesso direto e refresh funcionam em todas as telas. O service worker do MSW (`/mockServiceWorker.js`) é servido sem cache para atualizar junto com o deploy.
+
+## Documentação
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): contratos REST e eventos, sessão, carrinho, cache, reconciliação REST x Socket.IO, decisões de UX, limitações e performance.
+- [design/DESVIOS.md](design/DESVIOS.md): diferenças em relação aos frames do Figma.
+- `design/`: enunciado, prints do Figma e capturas da implementação.

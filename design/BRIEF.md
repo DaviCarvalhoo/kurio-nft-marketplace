@@ -1,6 +1,6 @@
-# Brief técnico (fonte da verdade pra todas as fases)
+# Brief técnico: tokens do Figma e decisões de arquitetura
 
-Enunciado completo: `design/DESAFIO.md` (LER INTEIRO antes de qualquer fase).
+Enunciado completo: `design/DESAFIO.md`.
 Layout: prints dos frames do Figma em `design/screens/*.png` (desktop 1440 e mobile 414).
 Estrutura/medidas dos nós do Figma: `design/metadata.xml` (x, y, width, height de cada camada; os nomes de texto às vezes estão em inglês, o texto visível nos prints é o que vale, em PT-BR).
 Assets: `design/assets/nft-1..4.png` (artes 1254x1254, as únicas imagens do layout), `design/assets/icon-*.svg` (ícones exportados; pode usar lucide-react quando for o mesmo desenho).
@@ -38,7 +38,7 @@ Container desktop: 1200px centralizado (padding lateral 120 em 1440). Seções d
 
 Referência do código gerado pelo Figma da home desktop (útil pra medidas): sidebar de filtros 310px com p-20, gap 40 entre grupos; grid de produtos 3 colunas de 258px com card de 300px de altura (surface-card) e arte 250x250 rounded-15 dentro; gap vertical 72 entre linhas; paginação quadrados 35px; header: logo 160 | nav gap 40 (item ativo com sublinhado accent) | ações gap 28 (busca 20px, carrinho 24px com badge 16px accent, botão Entrar 100x35 primário com ícone logout); hero 450px de altura com arte 450x450 rounded-24 à direita; footer 1200 com 3 medalhões (círculo primário 74px com letra W/C/D) + newsletter, faixa surface-dark 88px com KURIO/contato, 4 colunas de links, copyright "© 2026 Kurio. Propriedade digital para todos."
 
-## Decisões de arquitetura (manter em todas as fases)
+## Decisões de arquitetura
 - pnpm, Vite 8, React 19, TypeScript strict.
 - Tailwind CSS v4 (@tailwindcss/vite) com os tokens acima em `@theme`; shadcn/ui (componentes copiados em `src/components/ui`, re-tematizados com os tokens; usar Dialog, Sheet/Drawer, Select, Input, Label, Button, Checkbox, Slider, RadioGroup, Tabs, Sonner/toast, Skeleton etc).
 - TanStack Router com **file-based routing** (@tanstack/router-plugin) e search params validados com zod; rotas privadas com `beforeLoad` redirecionando pro login com `redirect` na search.

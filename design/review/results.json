@@ -1,0 +1,179 @@
+[
+  {
+    "name": "01-inicio",
+    "width": 1440,
+    "scroll": 1440
+  },
+  {
+    "name": "02-detalhe",
+    "width": 1440,
+    "scroll": 1440
+  },
+  {
+    "name": "06-login",
+    "width": 1440,
+    "scroll": 1440
+  },
+  {
+    "name": "07-cadastro",
+    "width": 1440,
+    "scroll": 1440
+  },
+  {
+    "name": "03-carrinho",
+    "width": 1440,
+    "scroll": 1440
+  },
+  {
+    "name": "04-pagamento",
+    "width": 1440,
+    "scroll": 1440
+  },
+  {
+    "name": "08-perfil",
+    "width": 1440,
+    "scroll": 1440
+  },
+  {
+    "name": "09-carteiras",
+    "width": 1440,
+    "scroll": 1440
+  },
+  {
+    "name": "05-confirmacao",
+    "width": 1440,
+    "scroll": 1440
+  },
+  {
+    "name": "10-vazio",
+    "width": 1440,
+    "scroll": 1440
+  },
+  {
+    "name": "11-nao-encontrado",
+    "width": 1440,
+    "scroll": 1440
+  },
+  {
+    "width": 1440,
+    "errors": []
+  },
+  {
+    "name": "01-inicio",
+    "width": 390,
+    "scroll": 390
+  },
+  {
+    "name": "02-detalhe",
+    "width": 390,
+    "scroll": 390
+  },
+  {
+    "name": "06-login",
+    "width": 390,
+    "scroll": 390
+  },
+  {
+    "name": "07-cadastro",
+    "width": 390,
+    "scroll": 390
+  },
+  {
+    "name": "03-carrinho",
+    "width": 390,
+    "scroll": 390
+  },
+  {
+    "name": "04-pagamento",
+    "width": 390,
+    "scroll": 390
+  },
+  {
+    "name": "08-perfil",
+    "width": 390,
+    "scroll": 390
+  },
+  {
+    "name": "09-carteiras",
+    "width": 390,
+    "scroll": 390
+  },
+  {
+    "name": "05-confirmacao",
+    "width": 390,
+    "scroll": 390
+  },
+  {
+    "name": "10-vazio",
+    "width": 390,
+    "scroll": 390
+  },
+  {
+    "name": "11-nao-encontrado",
+    "width": 390,
+    "scroll": 390
+  },
+  {
+    "width": 390,
+    "errors": []
+  },
+  {
+    "name": "01-inicio",
+    "width": 768,
+    "scroll": 768
+  },
+  {
+    "name": "02-detalhe",
+    "width": 768,
+    "scroll": 768
+  },
+  {
+    "name": "06-login",
+    "width": 768,
+    "scroll": 768
+  },
+  {
+    "name": "07-cadastro",
+    "width": 768,
+    "scroll": 768
+  },
+  {
+    "name": "03-carrinho",
+    "width": 768,
+    "scroll": 768
+  },
+  {
+    "name": "04-pagamento",
+    "width": 768,
+    "scroll": 768
+  },
+  {
+    "name": "08-perfil",
+    "width": 768,
+    "scroll": 768
+  },
+  {
+    "name": "09-carteiras",
+    "width": 768,
+    "scroll": 768
+  },
+  {
+    "name": "05-confirmacao",
+    "width": 768,
+    "scroll": 768
+  },
+  {
+    "name": "10-vazio",
+    "width": 768,
+    "scroll": 768
+  },
+  {
+    "name": "11-nao-encontrado",
+    "width": 768,
+    "scroll": 768
+  },
+  {
+    "width": 768,
+    "errors": []
+  }
+]

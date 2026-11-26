@@ -1,4 +1,4 @@
-# Ajustes do Figma — fase 2B
+# Desvios em relação ao Figma
 
 Autoridade visual: os 15 arquivos em `design/screens`, inspecionados antes da implementação. As artes originais são reutilizadas, com Roboto Mono local e os tokens do brief.
 

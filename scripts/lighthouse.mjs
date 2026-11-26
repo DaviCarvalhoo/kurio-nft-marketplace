@@ -58,6 +58,7 @@ async function main() {
     const chromePath = process.env.CHROME_PATH ?? chromium.executablePath()
     if (!existsSync(chromePath)) throw new Error(`Chromium não encontrado em ${chromePath}`)
     const results = []
+    let userAgent = ''
     for (const profile of PROFILES) {
       for (const page of PAGES) {
         const scores = Object.fromEntries(CATEGORIES.map((c) => [c, []]))
@@ -88,6 +89,7 @@ async function main() {
             await writeFile(path.join(OUT, `${base}.html`), html)
             await writeFile(path.join(OUT, `${base}.json`), json)
             const lhr = result.lhr
+            userAgent ||= lhr.environment.hostUserAgent
             for (const c of CATEGORIES) scores[c].push(Math.round(lhr.categories[c].score * 100))
             metrics.lcp.push(lhr.audits['largest-contentful-paint'].numericValue)
             metrics.cls.push(lhr.audits['cumulative-layout-shift'].numericValue)
@@ -117,7 +119,7 @@ async function main() {
     const environment = {
       date: new Date().toISOString(),
       lighthouse: pkg.version,
-      chromium: chromePath,
+      chromium: (userAgent.match(/(?:Headless)?Chrome\/[\d.]+/) ?? ['?'])[0] + ' (Chromium do Playwright)',
       node: process.version,
       os: `${os.type()} ${os.release()} ${os.arch()}`,
       cpu: os.cpus()[0]?.model,
