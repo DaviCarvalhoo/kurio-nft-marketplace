@@ -24,3 +24,10 @@ Requisitos transversais:
 - Desvios inevitáveis do Figma: anotar numa lista em design/DESVIOS.md (vai pro ARCHITECTURE.md depois).
 
 Ao final: pnpm typecheck, pnpm lint, pnpm build passando. Suba `pnpm dev` e use Playwright (já instalado ou instale @playwright/test + chromium) num script temporário pra tirar prints de cada rota em 1440 e 390 e COMPARE visualmente com os prints do Figma; corrija diferenças relevantes. Salve seus prints finais em design/review/ (não commitar node_modules). Commit "Fase 2: interface" sem linha de coautoria. Liste o que ficou pendente.
+
+## Observações de ambiente (pro Codex)
+- Toolchain: .tools/README.txt (.tools/node.exe + bins de node_modules; não há pnpm no PATH nem internet). Porta do vite: use 5177 (5173 dá EACCES).
+- Se faltar pacote (ex: react-hook-form, @hookform/resolvers, embla-carousel-react), PARE e liste no final; não reimplemente lib à mão.
+- Economize memória: um vite e um navegador por vez; encerre ao terminar.
+- Performance: ligue autoCodeSplitting no plugin do TanStack Router e lazy-load do que não é da primeira dobra; o bundle inicial hoje tem 538 kB.
+- Os testes existentes em tests/e2e (20 passando) e scripts/smoke.mjs devem continuar passando ao final; ajuste seletores se a UI mudar.
