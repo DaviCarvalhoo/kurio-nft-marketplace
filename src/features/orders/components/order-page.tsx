@@ -1,10 +1,15 @@
-import { Link } from '@tanstack/react-router'
+﻿import { Link, useNavigate } from '@tanstack/react-router'
+import { MailCheck } from 'lucide-react'
 import { useOrder } from '../hooks'
-import { QuoteSummary } from '@/features/cart/components/cart-page'
+import { QuoteItems, QuoteSummary } from '@/features/cart/components/cart-page'
 import { Failure, Loading } from '@/components/layout/feedback'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { eth } from '@/lib/money'
 
 export function OrderPage({ id }: { id: string }) {
   const query = useOrder(id)
+  const navigate = useNavigate()
   if (query.isPending) return <Loading />
   if (query.isError)
     return (
@@ -16,50 +21,84 @@ export function OrderPage({ id }: { id: string }) {
       />
     )
   const order = query.data
-  return (
-    <div className="mx-auto max-w-2xl stack">
-      <h1 className="mb-0">
-        {order.status === 'confirmed'
-          ? 'Pedido confirmado'
-          : order.status === 'declined'
-            ? 'Pagamento recusado'
-            : 'Pedido pendente'}
-      </h1>
-      <p role="status">
-        {order.status === 'confirmed'
-          ? 'Seu pedido foi confirmado pela simulação.'
-          : order.status === 'declined'
+  if (order.status !== 'confirmed')
+    return (
+      <div className="order-state">
+        <h1>{order.status === 'declined' ? 'Pagamento recusado' : 'Pedido pendente'}</h1>
+        <p role="status">
+          {order.status === 'declined'
             ? 'O pagamento foi recusado. Seus itens foram preservados no carrinho.'
             : 'Aguardando o resultado. Você pode recarregar esta página para recuperar o pedido.'}
-      </p>
-      <p className="break-all text-xs text-text-secondary">Pedido: {order.id}</p>
-      <div className="panel stack">
-        {order.snapshot.items.map((item) => (
-          <div key={`${item.nftId}:${item.editionId}`}>
-            <p>
-              {item.quantity} × {item.name}
-            </p>
-            <p className="text-xs text-text-secondary">
-              {item.editionLabel} · {item.unitPriceEth} ETH por unidade
-            </p>
-          </div>
-        ))}
-        <QuoteSummary quote={order.snapshot} />
+        </p>
+        <p className="text-text-secondary mt-4">Pedido: {order.id}</p>
+        <Link to={order.status === 'declined' ? '/carrinho' : '/'} className="text-text-accent">
+          {order.status === 'declined' ? 'Voltar ao carrinho' : 'Continuar explorando'}
+        </Link>
       </div>
-      <p>
-        Carteira: {order.wallet.label} · {order.network}
-      </p>
-      {order.status === 'confirmed' && (
-        <>
-          <p className="break-all">Transação simulada: {order.txHash}</p>
-          <p className="text-xs text-text-secondary">
-            Referência de exploração fictícia: {order.explorerUrl}
+    )
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) void navigate({ to: '/' })
+      }}
+    >
+      <DialogContent className="receipt-dialog">
+        <div className="receipt-heading">
+          <MailCheck size={80} strokeWidth={1} />
+          <DialogTitle>
+            <span className="sr-only">Pedido confirmado</span>
+            <span aria-hidden="true">Seus NFTs agora estão na sua carteira</span>
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            Pedido confirmado na simulação. Recibo com valores e itens registrados no momento da
+            compra.
+          </DialogDescription>
+        </div>
+        <div className="receipt-meta">
+          <div>
+            <b>ID da transação</b>
+            <a href="#explorador-simulado">
+              {order.txHash?.slice(0, 12)}…{order.txHash?.slice(-4)}
+            </a>
+          </div>
+          <div>
+            <b>Data</b>
+            <span>{new Date(order.createdAt).toLocaleDateString('pt-BR')}</span>
+          </div>
+          <div>
+            <b>Total</b>
+            <span>{eth(order.snapshot.total)} ETH</span>
+          </div>
+          <div>
+            <b>Carteira</b>
+            <span>{order.wallet.provider ?? order.wallet.label}</span>
+          </div>
+        </div>
+        <div className="receipt-body">
+          <h2>Detalhes da transação</h2>
+          <div className="receipt-table-head">
+            <span>NFTs</span>
+            <span>Edições</span>
+            <span>Subtotal</span>
+          </div>
+          <QuoteItems items={order.snapshot.items} />
+          <QuoteSummary quote={order.snapshot} />
+          <p className="receipt-message">
+            Transação confirmada na {order.network}. A propriedade foi transferida para sua carteira
+            conectada e registrada na rede simulada.
           </p>
-        </>
-      )}
-      <Link to={order.status === 'declined' ? '/carrinho' : '/'} className="text-text-accent">
-        {order.status === 'declined' ? 'Voltar ao carrinho' : 'Continuar explorando'}
-      </Link>
-    </div>
+          <Button asChild>
+            <a href="#explorador-simulado">Ver no explorador simulado</a>
+          </Button>
+          <details id="explorador-simulado">
+            <summary>Explorador simulado · detalhes</summary>
+            <p className="break-all">Transação simulada: {order.txHash}</p>
+            <p>Pedido: {order.id}</p>
+            <p>Este registro é uma simulação local, sem transação em blockchain.</p>
+          </details>
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }

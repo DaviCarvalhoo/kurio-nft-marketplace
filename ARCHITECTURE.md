@@ -76,3 +76,17 @@ Nenhuma arte foi substituída. `scripts/optimize-images.mjs` copia originais par
 - A Fase 2A usa dependências, lockfile e worker já presentes no repositório. Evidência das verificações executadas em `docs/VERIFICATION.md`.
 - Composição final do Figma, baselines visuais definitivas, auditoria Lighthouse e deploy não são entregas concluídas da Fase 1.
 - O reset é integral por aba. Persistência pode falhar se localStorage estiver indisponível ou cheio; a simulação não é indicada para dados reais.
+
+## Interface — fase 2B
+
+As nove telas e suas adaptações mobile usam os tokens, fonte local e artes de `design/BRIEF.md`. Os 15 prints foram inspecionados com a ferramenta de imagem; medidas complementares vieram de `design/metadata.xml`. Header/footer, cards, steppers, imagens responsivas, menu de conta e carrosséis são compartilhados. As diferenças intencionais estão em [design/DESVIOS.md](design/DESVIOS.md).
+
+O catálogo conserva busca, filtros combináveis, abas, ordenação e paginação na URL. Busca desktop e filtros mobile usam Sheet/Radix com foco preso e retorno ao acionador. O detalhe oferece galeria/zoom, seleção de edição com texto de esgotamento, compra com redirecionamento e favoritos otimistas. Conteúdo editorial permanece estático, com avisos claros nas ações fora do escopo.
+
+Autenticação, dados do perfil, senha, carteiras e checkout usam react-hook-form e resolvers zod. Perfil ganhou username, ENS e apelido; carteiras ganharam metadados do formulário e provedor. Esses campos atravessam o contrato e o banco MSW. Cadastro usa o nome de usuário como nome de exibição inicial, editável no perfil. Endereços Ethereum/Polygon aceitam 0x + 40 hex ou ENS (incluindo subdomínios); Solana preserva a validação Base58 da fundação. Conflitos de usuário/e-mail e confirmação de senha são tratados.
+
+Antes do POST de pedido, a interface consulta novamente a cotação, compara itens, cupom, desconto, taxa e total e solicita outra revisão quando necessário. A API continua sendo a autoridade final. O recibo usa exclusivamente o snapshot confirmado, com explorador local explicitamente simulado.
+
+O autoCodeSplitting do Router permanece habilitado; rodapé e Embla/carrosséis têm chunks separados. O transporte Socket.IO passou a ser importado depois da primeira renderização. Uma geração cancela importações atrasadas após logout/desmontagem, preservando isolamento e descarte de eventos da fundação. O chunk principal medido caiu de aproximadamente 541 kB para 509 kB (163 kB gzip); o mock MSW também possui custo próprio, necessário na demonstração.
+
+Capturas de todas as rotas em 1440, 768 e 390 estão em `design/review/`, incluindo páginas inteiras e primeiros viewports mobile. Baselines dos quatro fluxos principais estão em `tests/visual/foundation.spec.ts-snapshots/`. As verificações de reflow incluem largura efetiva de 720 px, correspondente a 200% em uma janela de 1440 px. Resultados de execução atualizados em `docs/VERIFICATION.md`.

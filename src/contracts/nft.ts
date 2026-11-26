@@ -29,11 +29,18 @@ export const nftSchema = z.object({
   network: networkSchema,
   creator: z.string(),
   description: z.string(),
+  shortDescription: z.string().optional(),
   images: z.array(z.object({ src: z.string(), alt: z.string() })).min(1),
   editions: z.array(editionSchema).min(1),
   version: z.number().int().positive(),
   createdAt: z.iso.datetime(),
   popularity: z.number().int().nonnegative(),
+  tokenId: z.string().optional(),
+  collectionName: z.string().optional(),
+  attributes: z.array(z.string()).optional(),
+  rating: z.string().optional(),
+  reviewCount: z.number().int().optional(),
+  recommendationRank: z.number().int().optional(),
 })
 const arraySearch = z.preprocess(
   (value) => (typeof value === 'string' ? [value] : value),

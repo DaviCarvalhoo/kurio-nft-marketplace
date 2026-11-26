@@ -4,10 +4,16 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { errorMessage } from '@/lib/http'
 export function Loading({ cards = 1 }: { cards?: number }) {
   return (
-    <div role="status" aria-label="Carregando" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div
+      role="status"
+      aria-label="Carregando"
+      className={
+        cards === 9 ? 'nft-grid loading-catalog' : 'grid gap-6 sm:grid-cols-2 lg:grid-cols-3'
+      }
+    >
       {Array.from({ length: cards }, (_, i) => (
-        <div key={i} className="stack">
-          <Skeleton className="aspect-square w-full" />
+        <div key={i} className={cards === 9 ? 'nft-card' : 'stack'}>
+          <Skeleton className={cards === 9 ? 'nft-art w-full' : 'aspect-square w-full'} />
           <Skeleton className="h-5 w-3/4" />
           <Skeleton className="h-4 w-1/2" />
         </div>

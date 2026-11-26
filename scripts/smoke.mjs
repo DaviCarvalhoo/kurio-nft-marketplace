@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+﻿import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 
 process.env.PLAYWRIGHT_BROWSERS_PATH = resolve('.tools/ms-playwright')
 const { chromium, expect } = await import('@playwright/test')
-const port = process.env.SMOKE_PORT || '5173'
+const port = process.env.SMOKE_PORT || '5177'
 const origin = `http://127.0.0.1:${port}`
 const scenarios = ['default', 'payment-declined', 'order-timeout']
 const results = []
@@ -78,7 +78,9 @@ for (const scenario of scenarios.filter(
       }
     })
     await page.goto(origin)
-    await expect(page.getByRole('status').filter({ hasText: '72 NFTs encontrados' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: '72 NFTs encontrados' })).toHaveText(
+      '72 NFTs encontrados',
+    )
     await page.waitForFunction(() => window.__kurioRealtime?.connected)
     if (scenario === 'default') {
       // Cross the binding's advertised 25 s ping interval + 5 s timeout.
@@ -90,8 +92,9 @@ for (const scenario of scenarios.filter(
       )
     }
     await expect(page).toHaveURL(`${origin}/`)
-    await page.getByLabel('Buscar NFTs').fill('Emerald')
-    await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+    await page.getByRole('button', { name: 'Abrir busca' }).click()
+    await page.getByRole('textbox', { name: 'Buscar NFTs', exact: true }).fill('Emerald')
+    await page.getByRole('textbox', { name: 'Buscar NFTs', exact: true }).press('Enter')
     await page.getByLabel('Arte digital', { exact: true }).check()
     await page.getByLabel('Ethereum', { exact: true }).check()
     const url = new URL(page.url())
@@ -99,17 +102,19 @@ for (const scenario of scenarios.filter(
     assert.deepEqual(JSON.parse(url.searchParams.get('collections')), ['Arte digital'])
     assert.deepEqual(JSON.parse(url.searchParams.get('networks')), ['Ethereum'])
     assert.equal(url.searchParams.has('page'), false)
-    await expect(page.getByRole('status').filter({ hasText: '1 NFTs encontrados' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: '1 NFTs encontrados' })).toHaveText(
+      '1 NFTs encontrados',
+    )
     await expect(page.locator('#catalogo article')).toHaveCount(1)
     await page.getByRole('link', { name: /Emerald Ape #042/ }).click()
     await expect(page.getByRole('heading', { name: 'Emerald Ape #042' })).toBeVisible()
-    await page.getByRole('button', { name: 'Adicionar ao carrinho' }).click()
+    await page.getByRole('button', { name: 'COMPRAR', exact: true }).click()
     await expect(page.getByRole('link', { name: 'Carrinho, 1 itens' })).toBeVisible()
-    await page.getByRole('link', { name: 'Ver carrinho' }).click()
-    await expect(page.getByText('1.193 ETH', { exact: true })).toBeVisible()
+    await expect(page).toHaveURL(/carrinho/)
+    await expect(page.getByText('1.193 ETH', { exact: true }).first()).toBeVisible()
     await page.reload()
-    await expect(page.getByText('1.193 ETH', { exact: true })).toBeVisible()
-    await page.getByRole('link', { name: 'Ir para pagamento' }).click()
+    await expect(page.getByText('1.193 ETH', { exact: true }).first()).toBeVisible()
+    await page.getByRole('link', { name: 'Conectar e finalizar' }).click()
     await expect(page).toHaveURL(/\/entrar\?redirect=/)
     await page.getByLabel('E-mail', { exact: true }).fill('ana@kurio.dev')
     await page.getByLabel('Senha', { exact: true }).fill('Kurio@123')

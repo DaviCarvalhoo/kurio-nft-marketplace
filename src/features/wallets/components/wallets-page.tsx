@@ -1,88 +1,117 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { useWallets, useSaveWallet } from '../hooks'
-import { walletInputSchema, type Wallet, type Network } from '@/contracts'
+import { walletInputSchema, type Wallet, type WalletInput } from '@/contracts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Failure, Loading } from '@/components/layout/feedback'
+import { AccountLayout } from '@/components/layout/account-layout'
 
 function WalletForm({ wallet, kind }: { wallet?: Wallet; kind: 'primary' | 'secondary' }) {
   const mutation = useSaveWallet()
-  const [network, setNetwork] = useState<Network>(wallet?.network ?? 'Ethereum')
-  const [error, setError] = useState('')
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<WalletInput>({
+    resolver: zodResolver(walletInputSchema),
+    defaultValues: {
+      kind,
+      network: wallet?.network ?? 'Ethereum',
+      label: wallet?.label ?? '',
+      address: wallet?.address ?? '',
+      provider: wallet?.provider ?? 'MetaMask',
+      displayName: wallet?.displayName ?? '',
+      profileName: wallet?.profileName ?? '',
+      secondaryAddress: wallet?.secondaryAddress ?? '',
+      referral: wallet?.referral ?? '',
+      email: wallet?.email ?? '',
+      ens: wallet?.ens ?? '',
+    },
+  })
+  const field = (
+    name:
+      | 'label'
+      | 'address'
+      | 'displayName'
+      | 'profileName'
+      | 'secondaryAddress'
+      | 'referral'
+      | 'email'
+      | 'ens',
+    label: string,
+    required = false,
+    placeholder?: string,
+  ) => (
+    <div className="field">
+      <label htmlFor={kind + '-' + name}>
+        {label}
+        {required && <span className="required-mark">*</span>}
+      </label>
+      <Input
+        id={kind + '-' + name}
+        placeholder={placeholder}
+        type={name === 'email' ? 'email' : 'text'}
+        aria-invalid={!!errors[name]}
+        aria-describedby={errors[name] ? kind + '-' + name + '-error' : undefined}
+        {...register(name)}
+      />
+      {errors[name] && (
+        <p className="form-error" id={kind + '-' + name + '-error'}>
+          {errors[name]?.message}
+        </p>
+      )}
+    </div>
+  )
   return (
     <form
-      className="panel stack"
-      aria-describedby={`${kind}-feedback`}
-      onSubmit={(event) => {
-        event.preventDefault()
-        const result = walletInputSchema.safeParse({
-          ...Object.fromEntries(new FormData(event.currentTarget)),
-          kind,
-          network,
-        })
-        if (!result.success) {
-          setError(result.error.issues.map((issue) => issue.message).join(' '))
-          return
-        }
-        setError('')
+      className="wallet-form"
+      noValidate
+      onSubmit={handleSubmit((data) =>
         mutation.mutate(
-          { ...result.data, id: wallet?.id },
+          { ...data, id: wallet?.id },
           { onSuccess: () => toast.success('Carteira salva.') },
-        )
-      }}
+        ),
+      )}
     >
-      <h2>Carteira {kind === 'primary' ? 'principal' : 'secundária'}</h2>
-      <div className="field">
-        <Label htmlFor={`${kind}-label`}>Nome da carteira</Label>
-        <Input
-          id={`${kind}-label`}
-          name="label"
-          required
-          minLength={2}
-          maxLength={60}
-          defaultValue={wallet?.label ?? ''}
-        />
-      </div>
-      <div className="field">
-        <Label htmlFor={`${kind}-address`}>Endereço</Label>
-        <Input
-          id={`${kind}-address`}
-          name="address"
-          required
-          maxLength={100}
-          defaultValue={wallet?.address ?? ''}
-          spellCheck={false}
-          aria-describedby={`${kind}-feedback`}
-        />
-      </div>
-      <div className="field">
-        <Label htmlFor={`${kind}-network`}>Rede da carteira</Label>
-        <Select value={network} onValueChange={(value) => setNetwork(value as Network)}>
-          <SelectTrigger id={`${kind}-network`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {['Ethereum', 'Polygon', 'Solana'].map((value) => (
-              <SelectItem value={value} key={value}>
-                {value}
-              </SelectItem>
+      <div className="form-columns">
+        {field('displayName', 'Nome de exibição')}
+        {field('label', 'Apelido da carteira', true)}
+        <div className="field">
+          <label htmlFor={kind + '-network'}>
+            Rede<span className="required-mark">*</span>
+          </label>
+          <select id={kind + '-network'} {...register('network')}>
+            {['Ethereum', 'Polygon', 'Solana'].map((network) => (
+              <option key={network}>{network}</option>
             ))}
-          </SelectContent>
-        </Select>
+          </select>
+        </div>
+        {field('profileName', 'Nome do perfil')}
+        {field('address', 'Endereço da carteira', true, 'Endereço 0x da carteira')}
+        {field(
+          'secondaryAddress',
+          'Carteira secundária (opcional)',
+          false,
+          'ENS ou carteira secundária (opcional)',
+        )}
+        <div className="field">
+          <label htmlFor={kind + '-provider'}>
+            Tipo de carteira<span className="required-mark">*</span>
+          </label>
+          <select id={kind + '-provider'} {...register('provider')}>
+            <option>MetaMask</option>
+            <option>Coinbase Wallet</option>
+            <option>WalletConnect</option>
+          </select>
+        </div>
+        {field('referral', 'Código de indicação')}
+        {field('email', 'E-mail')}
+        {field('ens', 'Nome ENS')}
       </div>
-      <div id={`${kind}-feedback`} aria-live="polite">
-        {error && <p className="form-error">{error}</p>}
-        {mutation.isError && <Failure error={mutation.error} />}
-      </div>
+      {mutation.isError && <Failure error={mutation.error} />}
       <Button type="submit" disabled={mutation.isPending}>
         {wallet ? 'Salvar carteira' : 'Cadastrar carteira'}
       </Button>
@@ -91,28 +120,53 @@ function WalletForm({ wallet, kind }: { wallet?: Wallet; kind: 'primary' | 'seco
 }
 export function WalletsPage() {
   const query = useWallets()
-  if (query.isPending) return <Loading cards={2} />
+  const [addSecondary, setAddSecondary] = useState(false)
+  if (query.isPending)
+    return (
+      <AccountLayout active="carteiras">
+        <Loading cards={2} />
+      </AccountLayout>
+    )
   if (query.isError)
     return (
-      <Failure
-        error={query.error}
-        retry={() => {
-          void query.refetch()
-        }}
-      />
+      <AccountLayout active="carteiras">
+        <Failure
+          error={query.error}
+          retry={() => {
+            void query.refetch()
+          }}
+        />
+      </AccountLayout>
     )
+  const primary = query.data.find((wallet) => wallet.kind === 'primary')
+  const secondary = query.data.find((wallet) => wallet.kind === 'secondary')
   return (
-    <>
-      <h1>Minhas carteiras</h1>
-      <p className="mb-8 text-text-secondary">
-        Use endereços fictícios. Todas as conexões e transações são simuladas.
-      </p>
-      <div className="grid items-start gap-8 md:grid-cols-2">
-        {(['primary', 'secondary'] as const).map((kind) => {
-          const wallet = query.data.find((value) => value.kind === kind)
-          return <WalletForm key={wallet?.id ?? kind} kind={kind} wallet={wallet} />
-        })}
-      </div>
-    </>
+    <AccountLayout active="carteiras">
+      <section>
+        <div className="wallet-section-heading">
+          <h1>Carteira principal</h1>
+          <button onClick={() => setAddSecondary(true)}>Adicionar</button>
+        </div>
+        <p className="wallet-description">
+          Estas carteiras ficam disponíveis no pagamento e para receber NFTs comprados.
+        </p>
+        <WalletForm key={primary?.id ?? 'primary'} wallet={primary} kind="primary" />
+      </section>
+      <section className="secondary-wallet">
+        <div className="wallet-section-heading">
+          <h2>Carteira secundária</h2>
+          {!secondary && (
+            <button onClick={() => setAddSecondary(!addSecondary)}>
+              {addSecondary ? 'Cancelar' : 'Adicionar'}
+            </button>
+          )}
+        </div>
+        {secondary || addSecondary ? (
+          <WalletForm key={secondary?.id ?? 'secondary'} wallet={secondary} kind="secondary" />
+        ) : (
+          <p>Você ainda não adicionou uma carteira secundária.</p>
+        )}
+      </section>
+    </AccountLayout>
   )
 }

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+﻿import { test, expect, type Page } from '@playwright/test'
 
 async function prepare(page: Page) {
   await page.goto('/')
@@ -10,7 +10,7 @@ async function prepare(page: Page) {
   await page.getByLabel('E-mail', { exact: true }).fill('ana@kurio.dev')
   await page.getByLabel('Senha', { exact: true }).fill('Kurio@123')
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible()
+  await expect(page).not.toHaveURL(/entrar/)
   await page.goto('/nft/nft-1')
 }
 
@@ -39,8 +39,8 @@ test('favorito reverte imediatamente quando a mutation é recusada', async ({ pa
 
 test('checkout exige revisão após alteração via socket', async ({ page }) => {
   await prepare(page)
-  await page.getByRole('button', { name: 'Adicionar ao carrinho' }).click()
-  await expect(page.getByRole('link', { name: 'Carrinho, 1 itens' })).toBeVisible()
+  await page.getByRole('button', { name: 'COMPRAR', exact: true }).click()
+  await expect(page).toHaveURL(/carrinho/)
   await page.goto('/checkout')
   await page.waitForFunction(() => window.__kurioRealtime?.connected)
   await page.getByRole('button', { name: 'Conectar carteira' }).click()
@@ -57,15 +57,15 @@ test('checkout exige revisão após alteração via socket', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Revisar compra' })).toBeDisabled()
   await page.getByRole('button', { name: 'Aceitar novos valores' }).click()
   await expect(page.getByRole('button', { name: 'Revisar compra' })).toBeEnabled()
-  await expect(page.getByText('2.753 ETH', { exact: true })).toBeVisible()
+  await expect(page.getByText('2.753 ETH', { exact: true }).filter({ visible: true })).toBeVisible()
 })
 
 test('timeout recupera a chave persistida e confirmação libera a próxima compra', async ({
   page,
 }) => {
   await prepare(page)
-  await page.getByRole('button', { name: 'Adicionar ao carrinho' }).click()
-  await expect(page.getByRole('link', { name: 'Carrinho, 1 itens' })).toBeVisible()
+  await page.getByRole('button', { name: 'COMPRAR', exact: true }).click()
+  await expect(page).toHaveURL(/carrinho/)
   await page.goto('/checkout')
   await page.waitForFunction(() => Boolean(window.__kurioMocks))
   await page.evaluate(() => {
@@ -100,4 +100,21 @@ test('timeout recupera a chave persistida e confirmação libera a próxima comp
   expect(result.orders).toHaveLength(1)
   expect(result.orders[0].idempotencyKey).toBe(key)
   expect(result.attempt).toBeNull()
+})
+
+test('falha ao revalidar cotação fecha revisão e oferece nova tentativa', async ({ page }) => {
+  await prepare(page)
+  await page.getByRole('button', { name: 'COMPRAR', exact: true }).click()
+  await expect(page).toHaveURL(/carrinho/)
+  await page.goto('/checkout')
+  await page.getByRole('button', { name: 'Conectar carteira' }).click()
+  await page.getByRole('button', { name: 'Revisar compra' }).click()
+  await expect(page.getByRole('button', { name: 'Confirmar compra', exact: true })).toBeEnabled()
+  await page.evaluate(() => window.__kurioMocks!.setScenario('http-500'))
+  await page.getByRole('button', { name: 'Confirmar compra', exact: true }).click()
+  await expect(page.getByRole('dialog')).not.toBeVisible()
+  await expect(page.getByRole('alert').first()).toContainText('indisponível')
+  await page.evaluate(() => window.__kurioMocks!.setScenario('default'))
+  await page.getByRole('button', { name: 'Tentar novamente' }).click()
+  await expect(page.getByRole('button', { name: 'Revisar compra' })).toBeVisible()
 })

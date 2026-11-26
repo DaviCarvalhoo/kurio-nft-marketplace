@@ -14,7 +14,7 @@ export function DialogContent({
 }: ComponentProps<typeof Primitive.Content>) {
   return (
     <Primitive.Portal>
-      <Primitive.Overlay className="fixed inset-0 z-40 bg-black/75" />
+      <Primitive.Overlay data-slot="dialog-overlay" className="fixed inset-0 z-40 bg-black/75" />
       <Primitive.Content
         className={cn(
           'fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%_-_32px)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border-soft bg-card p-6 shadow-xl',

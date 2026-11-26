@@ -1,38 +1,175 @@
-import { Link } from '@tanstack/react-router'
-import type { Quote } from '@/contracts'
+﻿import { Link } from '@tanstack/react-router'
+import { lazy, Suspense, useState } from 'react'
+import { Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import type { Quote, Cart } from '@/contracts'
 import { useAcceptQuote, useCart, useCartMutation, useQuote } from '../hooks'
+import { useNft } from '@/features/catalog/hooks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Failure, Loading } from '@/components/layout/feedback'
-import { imageUrl } from '@/assets/images'
+import { Breadcrumb, MobileTitle, NftImage, Stepper } from '@/components/layout/market'
 import { eth } from '@/lib/money'
+import { errorMessage } from '@/lib/http'
+const Related = lazy(() =>
+  import('@/components/layout/related').then((module) => ({ default: module.Related })),
+)
 
 export function QuoteSummary({ quote }: { quote: Quote }) {
   return (
-    <dl className="stack gap-3 text-sm tabular-nums">
+    <dl className="quote-summary">
       {[
         ['Subtotal', quote.subtotal],
-        ['Desconto', quote.discount],
+        ['Desconto do lançamento', quote.discount],
         ['Taxa de rede', quote.networkFee],
         ['Total', quote.total],
       ].map(([label, value]) => (
-        <div key={label} className="flex flex-wrap justify-between gap-4">
+        <div key={label} className={label === 'Total' ? 'quote-total' : ''}>
           <dt>{label}</dt>
-          <dd className={label === 'Total' ? 'font-bold text-text-accent' : ''}>
+          <dd>
+            {label === 'Desconto do lançamento' && '(-) '}
             {eth(value)} ETH
           </dd>
+          {label === 'Taxa de rede' && <small>Taxa estimada</small>}
         </div>
       ))}
     </dl>
   )
 }
+export function CouponForm({ cart }: { cart: Cart }) {
+  const mutation = useCartMutation()
+  const [code, setCode] = useState(cart.coupon ?? '')
+  return (
+    <form
+      className="coupon-form"
+      onSubmit={(event) => {
+        event.preventDefault()
+        mutation.mutate(
+          { type: 'coupon', code },
+          {
+            onSuccess: () => toast.success('Cupom aplicado.'),
+            onError: (error) => toast.error(errorMessage(error)),
+          },
+        )
+      }}
+    >
+      <label htmlFor="coupon">Código promocional</label>
+      <div>
+        <Input
+          id="coupon"
+          name="coupon"
+          placeholder="Digite o código promocional..."
+          aria-invalid={mutation.isError}
+          aria-describedby={mutation.isError ? 'coupon-error' : undefined}
+          required
+          maxLength={40}
+          value={code}
+          onChange={(event) => setCode(event.target.value)}
+        />
+        <Button type="submit" disabled={mutation.isPending}>
+          Aplicar
+        </Button>
+      </div>
+      {mutation.isError && (
+        <p className="form-error" id="coupon-error" role="alert">
+          {errorMessage(mutation.error)}
+        </p>
+      )}
+      {cart.coupon && (
+        <button
+          type="button"
+          className="text-text-accent"
+          onClick={() =>
+            mutation.mutate(
+              { type: 'coupon', code: null },
+              {
+                onSuccess: () => {
+                  setCode('')
+                  toast.success('Cupom removido.')
+                },
+              },
+            )
+          }
+        >
+          Remover cupom {cart.coupon}
+        </button>
+      )}
+    </form>
+  )
+}
+export function QuoteItems({ items }: { items: Quote['items'] }) {
+  return (
+    <div className="order-items">
+      {items.map((item) => (
+        <div className="order-item" key={item.nftId + item.editionId}>
+          <NftImage asset={item.image} alt={item.name + ' — Kurio Editions'} />
+          <div>
+            <b>{item.name}</b>
+            <p>ID do token: #{item.name.split('#')[1]?.padStart(4, '0')}</p>
+          </div>
+          <span>(× {item.quantity})</span>
+          <strong>{eth(item.totalEth)} ETH</strong>
+        </div>
+      ))}
+    </div>
+  )
+}
+function CartRow({ item }: { item: Quote['items'][number] }) {
+  const mutation = useCartMutation()
+  const query = useNft(item.nftId)
+  const edition = query.data?.editions.find((e) => e.id === item.editionId)
+  return (
+    <article className="cart-row">
+      <div className="cart-product">
+        <NftImage
+          asset={item.image}
+          alt={item.name + ' — ' + (query.data?.collection ?? 'Kurio Editions')}
+        />
+        <div>
+          <Link to="/nft/$nftId" params={{ nftId: item.nftId }}>
+            {item.name}
+          </Link>
+          <p className="desktop-copy">ID do token: #{item.name.split('#')[1]?.padStart(4, '0')}</p>
+          <p className="mobile-copy">Edição: {item.editionLabel}</p>
+        </div>
+      </div>
+      <p className="cart-unit">{eth(item.unitPriceEth)} ETH</p>
+      <Stepper
+        value={item.quantity}
+        max={edition ? Math.min(edition.available, edition.maxPerOrder) : item.quantity}
+        disabled={mutation.isPending}
+        onChange={(quantity) =>
+          mutation.mutate(
+            { type: 'update', item: { nftId: item.nftId, editionId: item.editionId, quantity } },
+            { onError: (error) => toast.error(errorMessage(error)) },
+          )
+        }
+      />
+      <strong className="cart-line-total">{eth(item.totalEth)} ETH</strong>
+      <button
+        className="remove-item"
+        aria-label={'Remover ' + item.name}
+        disabled={mutation.isPending}
+        onClick={() =>
+          mutation.mutate(
+            { type: 'remove', nftId: item.nftId, editionId: item.editionId },
+            {
+              onSuccess: () => toast.success('NFT removido do carrinho.'),
+              onError: (error) => toast.error(errorMessage(error)),
+            },
+          )
+        }
+      >
+        <Trash2 size={20} />
+      </button>
+    </article>
+  )
+}
 export function CartPage() {
   const cart = useCart()
   const quote = useQuote(cart.data)
-  const mutation = useCartMutation()
   const accept = useAcceptQuote()
-  if (cart.isPending) return <Loading />
+  if (cart.isPending) return <Loading cards={3} />
   if (cart.isError)
     return (
       <Failure
@@ -44,19 +181,27 @@ export function CartPage() {
     )
   return (
     <>
-      <h1>Seu carrinho</h1>
+      <Breadcrumb>Carrinho</Breadcrumb>
+      <MobileTitle>Carrinho de NFTs</MobileTitle>
       {!cart.data.items.length ? (
-        <div className="stack">
-          <p>Seu carrinho está vazio.</p>
-          <Button asChild>
+        <div className="empty-state">
+          <h1>Seu carrinho está vazio.</h1>
+          <p>Encontre a próxima obra da sua coleção.</p>
+          <Button asChild className="mt-6">
             <Link to="/">Explorar NFTs</Link>
           </Button>
         </div>
       ) : (
-        <div className="grid items-start gap-10 lg:grid-cols-[1fr_340px]">
-          <div className="stack">
+        <div className="cart-layout">
+          <section aria-label="NFTs no carrinho">
+            <div className="cart-table-head">
+              <span>NFTs</span>
+              <span>Preço</span>
+              <span>Edições</span>
+              <span>Total</span>
+            </div>
             {quote.isPending ? (
-              <Loading />
+              <Loading cards={3} />
             ) : quote.isError ? (
               <Failure
                 error={quote.error}
@@ -65,137 +210,39 @@ export function CartPage() {
                 }}
               />
             ) : (
-              quote.data.items.map((item) => (
-                <article
-                  key={`${item.nftId}:${item.editionId}`}
-                  className="flex flex-wrap items-center gap-5 border-b pb-6"
-                >
-                  <img
-                    src={imageUrl(item.image)}
-                    alt={item.name}
-                    width={100}
-                    height={100}
-                    className="size-24 rounded-lg"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      to="/nft/$nftId"
-                      params={{ nftId: item.nftId }}
-                      className="text-text-accent"
-                    >
-                      {item.name}
-                    </Link>
-                    <p className="text-xs text-text-secondary">
-                      {item.editionLabel} · {eth(item.unitPriceEth)} ETH
-                    </p>
-                    <form
-                      onSubmit={(event) => {
-                        event.preventDefault()
-                        const data = new FormData(event.currentTarget)
-                        mutation.mutate({
-                          type: 'update',
-                          item: {
-                            nftId: item.nftId,
-                            editionId: item.editionId,
-                            quantity: Number(data.get('quantity')),
-                          },
-                        })
-                      }}
-                      className="mt-3 flex flex-wrap items-end gap-2"
-                    >
-                      <div className="field">
-                        <Label htmlFor={`qty-${item.nftId}-${item.editionId}`}>Quantidade</Label>
-                        <Input
-                          className="w-24"
-                          id={`qty-${item.nftId}-${item.editionId}`}
-                          name="quantity"
-                          type="number"
-                          min={1}
-                          max={100}
-                          required
-                          defaultValue={item.quantity}
-                          key={item.quantity}
-                        />
-                      </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        type="submit"
-                        disabled={mutation.isPending}
-                      >
-                        Atualizar
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={mutation.isPending}
-                        onClick={() =>
-                          mutation.mutate({
-                            type: 'remove',
-                            nftId: item.nftId,
-                            editionId: item.editionId,
-                          })
-                        }
-                      >
-                        Remover
-                      </Button>
-                    </form>
-                  </div>
-                </article>
-              ))
-            )}
-            {mutation.isError && <Failure error={mutation.error} />}
-            <form
-              onSubmit={(event) => {
-                event.preventDefault()
-                mutation.mutate({
-                  type: 'coupon',
-                  code: String(new FormData(event.currentTarget).get('coupon')),
-                })
-              }}
-              className="flex flex-wrap items-end gap-3"
-            >
-              <div className="field grow">
-                <Label htmlFor="coupon">Cupom</Label>
-                <Input
-                  id="coupon"
-                  name="coupon"
-                  required
-                  maxLength={40}
-                  defaultValue={cart.data.coupon ?? ''}
-                />
+              <div className="cart-rows">
+                {quote.data.items.map((item) => (
+                  <CartRow key={item.nftId + item.editionId} item={item} />
+                ))}
               </div>
-              <Button type="submit" disabled={mutation.isPending}>
-                Aplicar cupom
-              </Button>
-              {cart.data.coupon && (
-                <Button
-                  variant="outline"
-                  onClick={() => mutation.mutate({ type: 'coupon', code: null })}
-                >
-                  Remover cupom
-                </Button>
-              )}
-            </form>
-          </div>
-          <aside className="panel stack">
-            <h2>Resumo</h2>
+            )}
+          </section>
+          <aside className="cart-summary">
+            <h2>Resumo da carteira</h2>
+            <CouponForm cart={cart.data} />
             {quote.isPending ? (
-              <Loading />
+              <div
+                className="summary-skeleton shimmer"
+                role="status"
+                aria-label="Carregando resumo"
+              />
             ) : quote.isError ? (
-              <Failure error={quote.error} />
+              <Failure
+                error={quote.error}
+                retry={() => {
+                  void quote.refetch()
+                }}
+              />
             ) : (
               <>
                 <QuoteSummary quote={quote.data} />
-                {quote.data.issues.map((issue) => (
-                  <p
-                    role="status"
-                    key={`${issue.nftId}:${issue.code}`}
-                    className="text-text-secondary"
-                  >
-                    {issue.message}
-                  </p>
-                ))}
+                <div aria-live="polite">
+                  {quote.data.issues.map((issue) => (
+                    <p key={issue.nftId + issue.code} className="form-error">
+                      {issue.message}
+                    </p>
+                  ))}
+                </div>
                 {quote.data.issues.some((issue) => issue.code === 'price_changed') && (
                   <Button
                     variant="outline"
@@ -205,7 +252,7 @@ export function CartPage() {
                     Aceitar novos valores
                   </Button>
                 )}
-                <Button asChild disabled={quote.data.issues.length > 0}>
+                <Button asChild className="checkout-link">
                   <Link
                     to="/checkout"
                     aria-disabled={quote.data.issues.length > 0}
@@ -213,15 +260,26 @@ export function CartPage() {
                       if (quote.data.issues.length) event.preventDefault()
                     }}
                   >
-                    Ir para pagamento
+                    Conectar e finalizar
                   </Link>
                 </Button>
+                <Link to="/" className="continue-link">
+                  Continuar explorando
+                </Link>
+                {quote.isFetching && (
+                  <p role="status" className="text-xs">
+                    Atualizando cotação…
+                  </p>
+                )}
               </>
             )}
             {accept.isError && <Failure error={accept.error} />}
           </aside>
         </div>
       )}
+      <Suspense fallback={<div className="h-96" />}>
+        <Related title="Colecionadores também viram" />
+      </Suspense>
     </>
   )
 }

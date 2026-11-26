@@ -1,159 +1,224 @@
-import { useState, type FormEvent } from 'react'
+﻿import { useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { Image } from 'lucide-react'
 import { toast } from 'sonner'
 import { useProfile, useUpdateProfile, useChangePassword } from '../hooks'
 import { passwordChangeSchema, profileUpdateSchema, type Profile } from '@/contracts'
+import { useNft } from '@/features/catalog/hooks'
+import { useFavorites } from '@/features/favorites/hooks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { Failure, Loading } from '@/components/layout/feedback'
+import { AccountLayout } from '@/components/layout/account-layout'
+import { NftCard, PasswordInput } from '@/components/layout/market'
+import { errorMessage } from '@/lib/http'
 
+const passwordFormSchema = passwordChangeSchema
+  .extend({ confirmPassword: z.string() })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'As senhas não coincidem.',
+  })
 function ProfileForm({ profile }: { profile: Profile }) {
   const update = useUpdateProfile()
   const password = useChangePassword()
   const [avatar, setAvatar] = useState(profile.avatar)
-  const [validation, setValidation] = useState('')
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const body = { ...Object.fromEntries(new FormData(event.currentTarget)), avatar }
-    const result = profileUpdateSchema.safeParse(body)
-    if (!result.success) {
-      setValidation(result.error.issues.map((issue) => issue.message).join(' '))
-      return
-    }
-    setValidation('')
-    update.mutate(result.data, { onSuccess: () => toast.success('Perfil atualizado.') })
-  }
-  return (
-    <div className="grid gap-12 lg:grid-cols-2">
-      <form className="stack" onSubmit={submit} aria-describedby="profile-feedback">
-        <h2>Dados do colecionador</h2>
-        {avatar && (
-          <img
-            src={avatar}
-            alt="Seu avatar"
-            width={96}
-            height={96}
-            className="size-24 rounded-full object-cover"
-          />
-        )}
-        <div className="field">
-          <Label htmlFor="avatar">Avatar (PNG, JPEG ou WebP, até 1 MB)</Label>
-          <Input
-            id="avatar"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              if (!file) return
-              if (
-                file.size > 1_000_000 ||
-                !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)
-              ) {
-                setValidation('Escolha uma imagem de até 1 MB nos formatos PNG, JPEG ou WebP.')
-                return
-              }
-              const reader = new FileReader()
-              reader.onload = () => {
-                setAvatar(String(reader.result))
-                setValidation('')
-              }
-              reader.readAsDataURL(file)
-            }}
-          />
-        </div>
-        <div className="field">
-          <Label htmlFor="profile-name">Nome</Label>
-          <Input
-            id="profile-name"
-            name="name"
-            autoComplete="name"
-            required
-            minLength={2}
-            maxLength={100}
-            defaultValue={profile.name}
-          />
-        </div>
-        <div className="field">
-          <Label htmlFor="profile-email">E-mail</Label>
-          <Input
-            id="profile-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            defaultValue={profile.email}
-          />
-        </div>
-        <div className="field">
-          <Label htmlFor="bio">Sobre você</Label>
-          <Textarea id="bio" name="bio" maxLength={500} defaultValue={profile.bio} />
-        </div>
-        <div id="profile-feedback" aria-live="polite">
-          {validation && <p className="form-error">{validation}</p>}
-          {update.isError && <Failure error={update.error} />}
-        </div>
-        <Button type="submit" disabled={update.isPending}>
-          Salvar perfil
-        </Button>
-      </form>
-      <form
-        className="stack content-start"
-        aria-describedby="password-feedback"
-        onSubmit={(event) => {
-          event.preventDefault()
-          const result = passwordChangeSchema.safeParse(
-            Object.fromEntries(new FormData(event.currentTarget)),
-          )
-          if (!result.success) {
-            setValidation(result.error.issues.map((issue) => issue.message).join(' '))
-            return
-          }
-          const form = event.currentTarget
-          password.mutate(result.data, {
-            onSuccess: () => {
-              form.reset()
-              toast.success('Senha alterada.')
-            },
-          })
-        }}
-      >
-        <h2>Alterar senha</h2>
-        <div className="field">
-          <Label htmlFor="current-password">Senha atual</Label>
-          <Input
-            id="current-password"
-            type="password"
-            name="currentPassword"
-            required
-            autoComplete="current-password"
-          />
-        </div>
-        <div className="field">
-          <Label htmlFor="new-password">Nova senha</Label>
-          <Input
-            id="new-password"
-            type="password"
-            name="newPassword"
-            minLength={8}
-            maxLength={128}
-            required
-            autoComplete="new-password"
-          />
-        </div>
-        <p className="text-xs text-text-secondary">Use maiúscula, minúscula, número e símbolo.</p>
-        <div id="password-feedback" aria-live="polite">
-          {password.isError && <Failure error={password.error} />}
-        </div>
-        <Button type="submit" disabled={password.isPending}>
-          Alterar senha
-        </Button>
-      </form>
+  const [avatarError, setAvatarError] = useState('')
+  const form = useForm<z.infer<typeof profileUpdateSchema>>({
+    resolver: zodResolver(profileUpdateSchema),
+    defaultValues: {
+      ...profile,
+      username: profile.username ?? '',
+      ens: profile.ens ?? '',
+      walletAlias: profile.walletAlias ?? '',
+    },
+  })
+  const pass = useForm<z.infer<typeof passwordFormSchema>>({
+    resolver: zodResolver(passwordFormSchema),
+  })
+  const field = (
+    name: 'name' | 'username' | 'email' | 'ens' | 'walletAlias',
+    label: string,
+    required = false,
+  ) => (
+    <div className="field">
+      <label htmlFor={'profile-' + name}>
+        {label}
+        {required && <span className="required-mark">*</span>}
+      </label>
+      <Input
+        id={'profile-' + name}
+        type={name === 'email' ? 'email' : 'text'}
+        aria-invalid={!!form.formState.errors[name]}
+        aria-describedby={form.formState.errors[name] ? name + '-error' : undefined}
+        {...form.register(name)}
+      />
+      {form.formState.errors[name] && (
+        <p id={name + '-error'} className="form-error">
+          {form.formState.errors[name]?.message}
+        </p>
+      )}
     </div>
   )
+  return (
+    <>
+      <h1>Perfil do colecionador</h1>
+      <form
+        noValidate
+        onSubmit={form.handleSubmit(async (data) => {
+          if (avatarError) return
+          const values = pass.getValues()
+          const changingPassword = Object.values(values).some(Boolean)
+          if (changingPassword && !(await pass.trigger())) return
+          update.mutate(
+            { ...data, avatar },
+            {
+              onSuccess: () => {
+                toast.success('Perfil atualizado.')
+                if (changingPassword)
+                  password.mutate(values, {
+                    onSuccess: () => {
+                      pass.reset()
+                      toast.success('Senha alterada.')
+                    },
+                  })
+              },
+              onError: (error) => toast.error(errorMessage(error)),
+            },
+          )
+        })}
+      >
+        <div className="form-columns">
+          {field('name', 'Nome de exibição', true)}
+          {field('username', 'Nome de usuário', true)}
+          {field('email', 'E-mail', true)}
+          {field('ens', 'Nome ENS')}
+          {field('walletAlias', 'Apelido da carteira')}
+          <div className="field avatar-field">
+            <label htmlFor="avatar">Avatar</label>
+            <div>
+              {avatar ? (
+                <img src={avatar} alt="Prévia do seu avatar" width={50} height={50} />
+              ) : (
+                <span className="avatar-placeholder">
+                  <Image size={22} />
+                </span>
+              )}
+              <label className="avatar-upload" htmlFor="avatar">
+                Alterar
+              </label>
+              <input
+                className="sr-only"
+                id="avatar"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                aria-describedby="avatar-help avatar-error"
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  if (!file) return
+                  if (
+                    file.size > 1_000_000 ||
+                    !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)
+                  ) {
+                    setAvatarError('Escolha uma imagem de até 1 MB nos formatos PNG, JPEG ou WebP.')
+                    return
+                  }
+                  const reader = new FileReader()
+                  reader.onload = () => {
+                    setAvatar(String(reader.result))
+                    setAvatarError('')
+                  }
+                  reader.readAsDataURL(file)
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setAvatar('')
+                  setAvatarError('')
+                }}
+              >
+                Remover
+              </button>
+            </div>
+            <p className="sr-only" id="avatar-help">
+              PNG, JPEG ou WebP, até 1 MB.
+            </p>
+            {avatarError && (
+              <p id="avatar-error" className="form-error" role="alert">
+                {avatarError}
+              </p>
+            )}
+          </div>
+        </div>
+        {update.isError && <Failure error={update.error} />}
+        <div className="password-form">
+          <h2>Alterar senha</h2>
+          {(
+            [
+              ['currentPassword', 'Senha atual'],
+              ['newPassword', 'Nova senha'],
+              ['confirmPassword', 'Confirmar nova senha'],
+            ] as const
+          ).map(([name, label]) => (
+            <div className="field" key={name}>
+              <label htmlFor={name}>{label}</label>
+              <PasswordInput
+                id={name}
+                autoComplete={name === 'currentPassword' ? 'current-password' : 'new-password'}
+                aria-invalid={!!pass.formState.errors[name]}
+                aria-describedby={pass.formState.errors[name] ? name + '-error' : undefined}
+                {...pass.register(name)}
+              />
+              {pass.formState.errors[name] && (
+                <p id={name + '-error'} className="form-error">
+                  {pass.formState.errors[name]?.message}
+                </p>
+              )}
+            </div>
+          ))}
+          {password.isError && <Failure error={password.error} />}
+          <Button
+            type="submit"
+            aria-label="Salvar perfil"
+            disabled={password.isPending || update.isPending}
+          >
+            Salvar
+          </Button>
+        </div>
+      </form>
+    </>
+  )
 }
-export function ProfilePage() {
-  const query = useProfile()
+function FavoritesList() {
+  const favorites = useFavorites()
+  if (favorites.isPending) return <Loading cards={3} />
+  if (favorites.isError)
+    return (
+      <Failure
+        error={favorites.error}
+        retry={() => {
+          void favorites.refetch()
+        }}
+      />
+    )
+  return (
+    <>
+      <h1>Lista de interesse</h1>
+      {!favorites.data?.nftIds.length && <p>Você ainda não favoritou nenhum NFT.</p>}
+      <div className="nft-grid">
+        {favorites.data?.nftIds.map((id) => (
+          <FavoriteItem key={id} id={id} />
+        ))}
+      </div>
+    </>
+  )
+}
+function FavoriteItem({ id }: { id: string }) {
+  const query = useNft(id)
   if (query.isPending) return <Loading />
   if (query.isError)
     return (
@@ -164,10 +229,28 @@ export function ProfilePage() {
         }}
       />
     )
+  return <NftCard nft={query.data} favorite />
+}
+export function ProfilePage() {
+  const query = useProfile()
+  const search = useSearch({ from: '/perfil' })
+  const favorites = search.section === 'favoritos'
   return (
-    <>
-      <h1>Meu perfil</h1>
-      <ProfileForm key={query.data.id} profile={query.data} />
-    </>
+    <AccountLayout active={favorites ? 'favoritos' : 'dados'}>
+      {favorites ? (
+        <FavoritesList />
+      ) : query.isPending ? (
+        <Loading />
+      ) : query.isError ? (
+        <Failure
+          error={query.error}
+          retry={() => {
+            void query.refetch()
+          }}
+        />
+      ) : (
+        <ProfileForm key={query.data.id} profile={query.data} />
+      )}
+    </AccountLayout>
   )
 }

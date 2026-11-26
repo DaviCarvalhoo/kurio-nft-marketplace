@@ -6,6 +6,9 @@ export const profileSchema = z.object({
   email: z.email(),
   bio: z.string().max(500),
   avatar: z.string().max(1_500_000),
+  username: z.string().trim().min(2).max(60).optional(),
+  ens: z.string().max(100).optional(),
+  walletAlias: z.string().max(60).optional(),
   version: z.number().int().positive(),
 })
 export const loginSchema = z.object({
@@ -24,6 +27,7 @@ export const passwordSchema = z
 export const signupSchema = loginSchema.extend({
   name: z.string().trim().min(2, 'Informe seu nome').max(100),
   password: passwordSchema,
+  username: z.string().trim().min(2).max(60).optional(),
 })
 export const sessionSchema = z.object({
   token: z.string(),
@@ -35,6 +39,9 @@ export const profileUpdateSchema = profileSchema.pick({
   email: true,
   bio: true,
   avatar: true,
+  username: true,
+  ens: true,
+  walletAlias: true,
 })
 export const passwordChangeSchema = z.object({
   currentPassword: z.string().min(1),

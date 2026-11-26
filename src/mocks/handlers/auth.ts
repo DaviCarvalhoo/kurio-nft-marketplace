@@ -20,6 +20,15 @@ export const authHandlers = [
           email: ['Use outro e-mail ou entre na conta existente.'],
         })
       const salt = crypto.randomUUID()
+      if (
+        body.username &&
+        database().users.some(
+          ({ profile }) => profile.username?.toLowerCase() === body.username!.toLowerCase(),
+        )
+      )
+        fail(409, 'CONFLICT', 'Este nome de usuário já está cadastrado.', {
+          username: ['Escolha outro nome de usuário.'],
+        })
       const passwordHash = await hashPassword(body.password, salt)
       if (database().users.some(({ profile }) => profile.email.toLowerCase() === body.email))
         fail(409, 'CONFLICT', 'Este e-mail já está cadastrado.')
@@ -29,6 +38,9 @@ export const authHandlers = [
         email: body.email,
         bio: '',
         avatar: '',
+        username: body.username ?? body.name,
+        ens: '',
+        walletAlias: '',
         version: 1,
       }
       database().users.push({ profile, salt, passwordHash })
@@ -96,6 +108,17 @@ export const authHandlers = [
           email: ['Este e-mail já está em uso.'],
         })
       const user = database().users.find(({ profile }) => profile.id === session.user.id)!
+      if (
+        body.username &&
+        database().users.some(
+          ({ profile }) =>
+            profile.id !== session.user.id &&
+            profile.username?.toLowerCase() === body.username!.toLowerCase(),
+        )
+      )
+        fail(409, 'CONFLICT', 'Este nome de usuário já está em uso.', {
+          username: ['Escolha outro nome de usuário.'],
+        })
       user.profile = {
         ...user.profile,
         ...body,

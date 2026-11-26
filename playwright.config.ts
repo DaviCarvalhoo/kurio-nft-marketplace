@@ -30,6 +30,6 @@ export default defineConfig({
   webServer: {
     command: process.env.PLAYWRIGHT_VITE_COMMAND || 'pnpm dev',
     url: 'http://127.0.0.1:5177',
-    reuseExistingServer: false,
+    reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === 'true',
   },
 })

@@ -125,3 +125,26 @@ $env:PLAYWRIGHT_VITE_COMMAND='.tools\node.exe node_modules/vite/bin/vite.js --ho
 ```
 
 O Playwright usa um worker. Execute a suíte e o smoke separadamente para manter apenas um servidor/navegador ativo. Deploy, fidelidade visual final, baselines definitivas e auditorias Lighthouse pertencem às próximas etapas do desafio. Nenhum commit é necessário nesta fase.
+
+## Fase 2B — interface
+
+A interface segue os frames de `design/screens`, com adaptações em 1440, 768 e 390 px. Consulte `design/DESVIOS.md` para diferenças de dados dinâmicos e ajustes de acessibilidade. As capturas locais estão em `design/review/`; as baselines Playwright estão versionadas em `tests/visual/foundation.spec.ts-snapshots/`.
+
+Fluxos de demonstração: busca pelo ícone no desktop, filtros pelo botão ao lado da busca no mobile, compra no detalhe, cupom `KURIO10`, checkout com revisão e conexão simulada. Carteiras sem cadastro ficam indisponíveis até serem cadastradas na conta. No checkout mobile, os dados do formulário ficam em “Editar dados do colecionador”.
+
+A suíte roda com um worker, um Vite e um Chromium por vez. Para reutilizar um Vite que você mesmo iniciou na porta 5177, defina `PLAYWRIGHT_REUSE_SERVER=true`; por padrão, a suíte inicia seu próprio servidor. O smoke usa a porta 5177 e gerencia seu servidor, portanto encerre o Vite anterior antes de executá-lo.
+
+No sandbox sem pnpm no PATH, os executáveis equivalentes são:
+
+```powershell
+.tools/node.exe node_modules/@tanstack/router-cli/bin/tsr.cjs generate
+.tools/node.exe node_modules/typescript/bin/tsc --noEmit
+.tools/node.exe node_modules/eslint/bin/eslint.js .
+.tools/node.exe node_modules/vite/bin/vite.js build
+$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '.tools/ms-playwright').Path
+$env:PLAYWRIGHT_VITE_COMMAND='.tools\node.exe node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5177'
+.tools/node.exe node_modules/@playwright/test/cli.js test
+.tools/node.exe scripts/smoke.mjs
+```
+
+Depois de mudanças visuais intencionais, revise os prints antes de atualizar as baselines com `pnpm test:visual --update-snapshots`. Lighthouse e deploy continuam pertencendo às etapas posteriores do desafio.

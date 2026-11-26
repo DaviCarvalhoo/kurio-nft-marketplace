@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+﻿import { expect, test, type Page } from '@playwright/test'
 
 async function boot(page: Page) {
   await page.goto('/')
@@ -15,17 +15,21 @@ async function login(page: Page, email = 'ana@kurio.dev') {
   await page.getByLabel('E-mail', { exact: true }).fill(email)
   await page.getByLabel('Senha', { exact: true }).fill('Kurio@123')
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible()
+  await expect(page).not.toHaveURL(/entrar/)
 }
 
 test('filtros compõem a URL e o catálogo restaura o histórico', async ({ page }) => {
   await boot(page)
-  await page.getByLabel('Buscar NFTs').fill('Emerald')
-  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+  if ((page.viewportSize()?.width ?? 1440) >= 768)
+    await page.getByRole('button', { name: 'Abrir busca' }).click()
+  await page.getByRole('textbox', { name: 'Buscar NFTs', exact: true }).fill('Emerald')
+  await page.getByRole('textbox', { name: 'Buscar NFTs', exact: true }).press('Enter')
   await expect(page).toHaveURL(/q=Emerald/)
   await expect(page.getByRole('link', { name: /Emerald Ape #042/ })).toBeVisible()
-  await page.getByLabel('Buscar NFTs').fill('inexistente')
-  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+  if ((page.viewportSize()?.width ?? 1440) >= 768)
+    await page.getByRole('button', { name: 'Abrir busca' }).click()
+  await page.getByRole('textbox', { name: 'Buscar NFTs', exact: true }).fill('inexistente')
+  await page.getByRole('textbox', { name: 'Buscar NFTs', exact: true }).press('Enter')
   await expect(page.getByText('Nenhum NFT encontrado.')).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('link', { name: /Emerald Ape #042/ })).toBeVisible()
@@ -36,12 +40,12 @@ test('carrinho visitante sobrevive a refresh e login; compra usa recibo confirma
 }) => {
   await boot(page)
   await page.goto('/nft/nft-1')
-  await page.getByRole('button', { name: 'Adicionar ao carrinho' }).click()
-  await expect(page.getByRole('link', { name: 'Carrinho, 1 itens' })).toBeVisible()
+  await page.getByRole('button', { name: 'COMPRAR', exact: true }).click()
+  await expect(page).toHaveURL(/carrinho/)
   await page.goto('/carrinho')
-  await expect(page.getByText('Emerald Ape #042', { exact: true })).toBeVisible()
+  await expect(page.getByText('Emerald Ape #042', { exact: true }).first()).toBeVisible()
   await page.reload()
-  await expect(page.getByText('Emerald Ape #042', { exact: true })).toBeVisible()
+  await expect(page.getByText('Emerald Ape #042', { exact: true }).first()).toBeVisible()
   await login(page)
   await page.goto('/checkout')
   await page.getByRole('button', { name: 'Conectar carteira' }).click()
@@ -50,7 +54,7 @@ test('carrinho visitante sobrevive a refresh e login; compra usa recibo confirma
   await expect(page.getByRole('heading', { name: 'Pedido confirmado' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Pedido confirmado' })).toBeVisible()
-  await expect(page.getByText('1.193 ETH', { exact: true })).toBeVisible()
+  await expect(page.getByText('1.193 ETH', { exact: true }).first()).toBeVisible()
 })
 
 test('sessão privada redireciona, logout limpa favoritos e separa usuários', async ({ page }) => {
@@ -61,7 +65,8 @@ test('sessão privada redireciona, logout limpa favoritos e separa usuários', a
   await page.goto('/nft/nft-1')
   await page.getByRole('button', { name: 'Favoritar' }).click()
   await expect(page.getByRole('button', { name: 'Remover favorito' })).toBeVisible()
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await page.goto('/perfil')
+  await page.getByRole('button', { name: 'Sair', exact: true }).click()
   await login(page, 'bruno@kurio.dev')
   await page.goto('/nft/nft-1')
   await expect(page.getByRole('button', { name: 'Favoritar' })).toBeVisible()
@@ -103,7 +108,7 @@ test('Socket.IO atualiza o detalhe, ignora evento antigo e reconcilia após reco
 }) => {
   await boot(page)
   await page.goto('/nft/nft-1')
-  await expect(page.getByText('1.19 ETH', { exact: true })).toBeVisible()
+  await expect(page.getByText('1.19 ETH', { exact: true }).filter({ visible: true })).toBeVisible()
   await page.waitForFunction(() => window.__kurioRealtime?.connected)
   await page.evaluate(() =>
     window.__kurioMocks!.emit({
@@ -112,7 +117,7 @@ test('Socket.IO atualiza o detalhe, ignora evento antigo e reconcilia após reco
       payload: { priceEth: '2.75' },
     }),
   )
-  await expect(page.getByText('2.75 ETH', { exact: true })).toBeVisible()
+  await expect(page.getByText('2.75 ETH', { exact: true }).filter({ visible: true })).toBeVisible()
   await page.evaluate(() =>
     window.__kurioMocks!.emit({
       type: 'nft.updated',
@@ -122,7 +127,7 @@ test('Socket.IO atualiza o detalhe, ignora evento antigo e reconcilia após reco
       payload: { priceEth: '0.01' },
     }),
   )
-  await expect(page.getByText('2.75 ETH', { exact: true })).toBeVisible()
+  await expect(page.getByText('2.75 ETH', { exact: true }).filter({ visible: true })).toBeVisible()
   await page.evaluate(() => {
     window.__kurioMocks!.disconnectSocket()
     window.__kurioMocks!.emit({
@@ -132,7 +137,7 @@ test('Socket.IO atualiza o detalhe, ignora evento antigo e reconcilia após reco
     })
     window.__kurioMocks!.reconnectSocket()
   })
-  await expect(page.getByText('3.25 ETH', { exact: true })).toBeVisible()
+  await expect(page.getByText('3.25 ETH', { exact: true }).filter({ visible: true })).toBeVisible()
 })
 
 test('recurso inexistente e falha recuperável têm feedback', async ({ page }) => {
