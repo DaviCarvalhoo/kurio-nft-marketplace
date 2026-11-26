@@ -100,7 +100,7 @@ export function DetailPage({ id }: { id: string }) {
               {edition.previousPriceEth && <del>{eth(edition.previousPriceEth)} ETH</del>}
             </p>
             <div className="rating">
-              <span className="desktop-stars" aria-label={nft.rating + ' de 5 estrelas'}>
+              <span className="desktop-stars" role="img" aria-label={nft.rating + ' de 5 estrelas'}>
                 {Array.from({ length: 5 }, (_, i) => (
                   <Star key={i} size={15} fill="currentColor" />
                 ))}

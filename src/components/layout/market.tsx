@@ -16,8 +16,9 @@ export function NftImage({
   asset,
   alt,
   high = false,
+  priority = high,
   ...props
-}: ComponentProps<'img'> & { asset: string; high?: boolean }) {
+}: ComponentProps<'img'> & { asset: string; high?: boolean; priority?: boolean }) {
   return (
     <img
       src={imageUrl(asset, high ? 800 : 400)}
@@ -28,8 +29,8 @@ export function NftImage({
       alt={alt}
       width={high ? 800 : 400}
       height={high ? 800 : 400}
-      loading={high ? 'eager' : 'lazy'}
-      fetchPriority={high ? 'high' : 'auto'}
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
       {...props}
     />
   )
@@ -67,12 +68,25 @@ export function FavoriteButton({ nft, compact = false }: { nft: Nft; compact?: b
     </Link>
   )
 }
-export function NftCard({ nft, favorite = false }: { nft: Nft; favorite?: boolean }) {
+export function NftCard({
+  nft,
+  favorite = false,
+  priority = false,
+}: {
+  nft: Nft
+  favorite?: boolean
+  /** Cards da primeira dobra: carregamento imediato (candidatos a LCP no mobile). */
+  priority?: boolean
+}) {
   return (
     <article className="nft-card">
       <Link to="/nft/$nftId" params={{ nftId: nft.id }} className="nft-card-link">
         <div className="nft-art">
-          <NftImage asset={nft.images[0].src} alt={`${nft.name} — ${nft.collection}`} />
+          <NftImage
+            asset={nft.images[0].src}
+            alt={`${nft.name} — ${nft.collection}`}
+            priority={priority}
+          />
         </div>
         <h3>{nft.name}</h3>
         <p>

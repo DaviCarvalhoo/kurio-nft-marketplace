@@ -290,8 +290,8 @@ export function HomePage({ search }: { search: CatalogSearch }) {
                 </div>
               )}
               <div className="nft-grid">
-                {catalog.data.items.map((nft) => (
-                  <NftCard key={nft.id} nft={nft} favorite />
+                {catalog.data.items.map((nft, index) => (
+                  <NftCard key={nft.id} nft={nft} favorite priority={index < 2} />
                 ))}
               </div>
               <nav className="pagination" aria-label="Paginação">

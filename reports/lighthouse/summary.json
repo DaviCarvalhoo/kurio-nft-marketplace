@@ -1,0 +1,204 @@
+{
+  "environment": {
+    "date": "2026-11-26T18:40:02.427Z",
+    "lighthouse": "13.6.0",
+    "chromium": "C:\\Users\\Davi\\projeto-sites\\nft-marketplace\\.tools\\ms-playwright\\chromium-1255\\chrome-win64\\chrome.exe",
+    "node": "v22.16.0",
+    "os": "Windows_NT 10.0.26300 x64",
+    "cpu": "11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz",
+    "memoryGb": 17,
+    "server": "vite preview (build de produção, mocks MSW ligados) em http://127.0.0.1:4180",
+    "runsPerPage": 1,
+    "throttling": "mobile: padrão Lighthouse (Moto G Power, 4G lento simulado, CPU 4x); desktop: preset desktop (40 ms RTT, 10 Mbps, CPU 1x)"
+  },
+  "results": [
+    {
+      "profile": "mobile",
+      "page": "inicio",
+      "path": "/",
+      "scores": {
+        "performance": 94,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "metrics": {
+        "lcpMs": 2619,
+        "fcpMs": 926,
+        "cls": 0.001,
+        "tbtMs": 177
+      },
+      "runs": {
+        "scores": {
+          "performance": [
+            94
+          ],
+          "accessibility": [
+            100
+          ],
+          "best-practices": [
+            100
+          ],
+          "seo": [
+            100
+          ]
+        },
+        "metrics": {
+          "lcp": [
+            2618.7596
+          ],
+          "cls": [
+            0.0005370466664699106
+          ],
+          "tbt": [
+            177
+          ],
+          "fcp": [
+            925.6456000000001
+          ]
+        }
+      }
+    },
+    {
+      "profile": "mobile",
+      "page": "detalhe",
+      "path": "/nft/nft-1",
+      "scores": {
+        "performance": 95,
+        "accessibility": 99,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "metrics": {
+        "lcpMs": 2629,
+        "fcpMs": 923,
+        "cls": 0.007,
+        "tbtMs": 141
+      },
+      "runs": {
+        "scores": {
+          "performance": [
+            95
+          ],
+          "accessibility": [
+            99
+          ],
+          "best-practices": [
+            100
+          ],
+          "seo": [
+            100
+          ]
+        },
+        "metrics": {
+          "lcp": [
+            2628.9882999999995
+          ],
+          "cls": [
+            0.0072599978508888
+          ],
+          "tbt": [
+            141
+          ],
+          "fcp": [
+            922.8538000000001
+          ]
+        }
+      }
+    },
+    {
+      "profile": "desktop",
+      "page": "inicio",
+      "path": "/",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "metrics": {
+        "lcpMs": 744,
+        "fcpMs": 270,
+        "cls": 0.001,
+        "tbtMs": 0
+      },
+      "runs": {
+        "scores": {
+          "performance": [
+            100
+          ],
+          "accessibility": [
+            100
+          ],
+          "best-practices": [
+            100
+          ],
+          "seo": [
+            100
+          ]
+        },
+        "metrics": {
+          "lcp": [
+            743.8474499999998
+          ],
+          "cls": [
+            0.0008686034732612205
+          ],
+          "tbt": [
+            0
+          ],
+          "fcp": [
+            269.6707
+          ]
+        }
+      }
+    },
+    {
+      "profile": "desktop",
+      "page": "detalhe",
+      "path": "/nft/nft-1",
+      "scores": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100
+      },
+      "metrics": {
+        "lcpMs": 675,
+        "fcpMs": 262,
+        "cls": 0,
+        "tbtMs": 0
+      },
+      "runs": {
+        "scores": {
+          "performance": [
+            100
+          ],
+          "accessibility": [
+            100
+          ],
+          "best-practices": [
+            100
+          ],
+          "seo": [
+            100
+          ]
+        },
+        "metrics": {
+          "lcp": [
+            674.6852999999999
+          ],
+          "cls": [
+            0.0002403966059787207
+          ],
+          "tbt": [
+            0
+          ],
+          "fcp": [
+            262.1958
+          ]
+        }
+      }
+    }
+  ]
+}

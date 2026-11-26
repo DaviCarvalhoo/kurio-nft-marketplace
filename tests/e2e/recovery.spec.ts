@@ -29,8 +29,9 @@ test('favorito reverte imediatamente quando a mutation é recusada', async ({ pa
   await expect(
     page.getByText('Não foi possível validar esta operação.', { exact: true }),
   ).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Favoritar' })).toBeEnabled()
+  // Volta ao cenário normal: com 4xx global, refetches de fundo também falham.
   await page.evaluate(() => window.__kurioMocks!.setScenario('default'))
+  await expect(page.getByRole('button', { name: 'Favoritar' })).toBeEnabled()
   await page.getByRole('button', { name: 'Favoritar' }).click()
   await expect(page.getByRole('button', { name: 'Remover favorito' })).toBeEnabled()
   await page.reload()

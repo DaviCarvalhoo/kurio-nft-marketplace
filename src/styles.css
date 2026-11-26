@@ -781,13 +781,24 @@
   justify-content: center;
   margin-top: 32px;
 }
+.carousel-dots {
+  gap: 0;
+}
+/* Área de toque de 24px (WCAG 2.5.8) mantendo a bolinha de 12px do Figma. */
 .carousel-dots button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+.carousel-dots button::before {
+  content: '';
   width: 12px;
   height: 12px;
   border: 1px solid var(--color-primary);
   border-radius: 50%;
 }
-.carousel-dots button[aria-current='true'] {
+.carousel-dots button[aria-current='true']::before {
   background: var(--color-primary);
 }
 .detail-layout {
