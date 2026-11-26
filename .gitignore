@@ -8,3 +8,6 @@ playwright-report
 .tmp/
 src/routeTree.gen.ts
 .tools
+
+.vercel
+.env*

@@ -1,0 +1,8 @@
+node_modules
+.tools
+dist
+reports
+test-results
+playwright-report
+design/review
+.env.local

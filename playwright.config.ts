@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// PLAYWRIGHT_BASE_URL aponta a suíte para um deploy (ex.: a URL pública), sem subir o Vite.
+const remote = process.env.PLAYWRIGHT_BASE_URL
+
 export default defineConfig({
   testDir: './tests',
   fullyParallel: false,
@@ -8,7 +11,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://127.0.0.1:5177',
+    baseURL: remote ?? 'http://127.0.0.1:5177',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -27,9 +30,11 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: process.env.PLAYWRIGHT_VITE_COMMAND || 'pnpm dev',
-    url: 'http://127.0.0.1:5177',
-    reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === 'true',
-  },
+  webServer: remote
+    ? undefined
+    : {
+        command: process.env.PLAYWRIGHT_VITE_COMMAND || 'pnpm dev',
+        url: 'http://127.0.0.1:5177',
+        reuseExistingServer: process.env.PLAYWRIGHT_REUSE_SERVER === 'true',
+      },
 })

@@ -2,7 +2,7 @@
 
 Marketplace de NFTs do desafio frontend: React 19 + TypeScript, TanStack Router e Query, Axios, Tailwind 4 + shadcn/ui, MSW (REST e Socket.IO simulados), Playwright e Lighthouse. Layout em `design/screens` (frames do Figma).
 
-**Demo:** URL_DO_DEPLOY
+**Demo:** https://kurio-marketplace-davi.vercel.app · **Repositório:** https://github.com/DaviCarvalhoo/kurio-nft-marketplace
 
 ## Execução
 
@@ -128,6 +128,8 @@ Cada teste parte de um estado isolado (`window.__kurioMocks.reset()`), com latê
 | 10. Eventos duplicados/antigos, desconexão e pedido pendente | `foundation.spec.ts`, `coverage.spec.ts`  |
 | 11. Teclado, foco em diálogos, validação                     | `coverage.spec.ts`, `interface.spec.ts`   |
 | 12. Skeletons em carregamento lento, falha e nova tentativa  | `coverage.spec.ts`                        |
+
+Contra o deploy público (sem subir o Vite): `PLAYWRIGHT_BASE_URL=https://kurio-marketplace-davi.vercel.app pnpm test:e2e`.
 
 Smoke de ponta a ponta com frames Socket.IO e heartbeat: `node scripts/smoke.mjs` (porta 5177).
 
