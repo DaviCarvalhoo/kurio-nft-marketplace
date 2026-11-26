@@ -1,14 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { useMutation } from '@tanstack/react-query'
 import type { Quote } from '@/contracts'
-import { useCart, useCartMutation, useQuote } from '../hooks'
+import { useAcceptQuote, useCart, useCartMutation, useQuote } from '../hooks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Failure, Loading } from '@/components/layout/feedback'
 import { imageUrl } from '@/assets/images'
-import { http } from '@/lib/http'
-import { queryClient } from '@/lib/query-client'
 import { eth } from '@/lib/money'
 
 export function QuoteSummary({ quote }: { quote: Quote }) {
@@ -29,18 +26,6 @@ export function QuoteSummary({ quote }: { quote: Quote }) {
       ))}
     </dl>
   )
-}
-export function useAcceptQuote() {
-  return useMutation({
-    mutationFn: async () => {
-      await http.post('/quotes', { acceptChanges: true })
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        predicate: ({ queryKey }) => ['cart', 'quote'].includes(String(queryKey[2])),
-      })
-    },
-  })
 }
 export function CartPage() {
   const cart = useCart()

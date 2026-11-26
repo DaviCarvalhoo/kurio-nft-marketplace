@@ -41,8 +41,8 @@ const arraySearch = z.preprocess(
 )
 export const catalogSearchSchema = z.object({
   q: z.string().max(200).catch('').default(''),
-  collections: arraySearch.pipe(z.array(collectionSchema)).catch([]),
-  networks: arraySearch.pipe(z.array(networkSchema)).catch([]),
+  collections: arraySearch.pipe(z.array(collectionSchema)).catch([]).default([]),
+  networks: arraySearch.pipe(z.array(networkSchema)).catch([]).default([]),
   minPrice: ethSchema.optional().catch(undefined),
   maxPrice: ethSchema.optional().catch(undefined),
   sort: z.enum(['recent', 'price-asc', 'price-desc', 'popular']).catch('recent').default('recent'),
@@ -66,3 +66,4 @@ export type Nft = z.infer<typeof nftSchema>
 export type CatalogSearch = z.infer<typeof catalogSearchSchema>
 export type Catalog = z.infer<typeof catalogSchema>
 export type Favorites = z.infer<typeof favoritesSchema>
+export const catalogSearchDefaults = catalogSearchSchema.parse({})

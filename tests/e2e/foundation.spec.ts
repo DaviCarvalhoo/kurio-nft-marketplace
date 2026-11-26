@@ -3,7 +3,9 @@ import { expect, test, type Page } from '@playwright/test'
 async function boot(page: Page) {
   await page.goto('/')
   await page.waitForFunction(() => Boolean(window.__kurioMocks))
-  await page.evaluate(async () => { await window.__kurioMocks!.reset() })
+  await page.evaluate(async () => {
+    await window.__kurioMocks!.reset()
+  })
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Explore o catálogo' })).toBeVisible()
 }
@@ -29,10 +31,13 @@ test('filtros compõem a URL e o catálogo restaura o histórico', async ({ page
   await expect(page.getByRole('link', { name: /Emerald Ape #042/ })).toBeVisible()
 })
 
-test('carrinho visitante sobrevive a refresh e login; compra usa recibo confirmado', async ({ page }) => {
+test('carrinho visitante sobrevive a refresh e login; compra usa recibo confirmado', async ({
+  page,
+}) => {
   await boot(page)
   await page.goto('/nft/nft-1')
   await page.getByRole('button', { name: 'Adicionar ao carrinho' }).click()
+  await expect(page.getByRole('link', { name: 'Carrinho, 1 itens' })).toBeVisible()
   await page.goto('/carrinho')
   await expect(page.getByText('Emerald Ape #042', { exact: true })).toBeVisible()
   await page.reload()
@@ -67,7 +72,15 @@ test('REST rejeita mudança de corpo na mesma chave e preserva snapshot', async 
   await login(page)
   const result = await page.evaluate(async () => {
     const request = async (url: string, method = 'GET', body?: unknown, key?: string) => {
-      const response = await fetch(`/api${url}`, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('kurio.token')}`, ...(key ? { 'Idempotency-Key': key } : {}) }, body: body ? JSON.stringify(body) : undefined })
+      const response = await fetch(`/api${url}`, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('kurio.token')}`,
+          ...(key ? { 'Idempotency-Key': key } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      })
       return { status: response.status, body: await response.json() }
     }
     await request('/cart/items', 'POST', { nftId: 'nft-1', editionId: 'standard', quantity: 1 })
@@ -85,16 +98,40 @@ test('REST rejeita mudança de corpo na mesma chave e preserva snapshot', async 
   expect(result.conflict.body.code).toBe('IDEMPOTENCY_CONFLICT')
 })
 
-test('Socket.IO atualiza o detalhe, ignora evento antigo e reconcilia após reconectar', async ({ page }) => {
+test('Socket.IO atualiza o detalhe, ignora evento antigo e reconcilia após reconectar', async ({
+  page,
+}) => {
   await boot(page)
   await page.goto('/nft/nft-1')
   await expect(page.getByText('1.19 ETH', { exact: true })).toBeVisible()
   await page.waitForFunction(() => window.__kurioRealtime?.connected)
-  await page.evaluate(() => window.__kurioMocks!.emit({ type: 'nft.updated', resource: { type: 'nft', id: 'nft-1' }, payload: { priceEth: '2.75' } }))
+  await page.evaluate(() =>
+    window.__kurioMocks!.emit({
+      type: 'nft.updated',
+      resource: { type: 'nft', id: 'nft-1' },
+      payload: { priceEth: '2.75' },
+    }),
+  )
   await expect(page.getByText('2.75 ETH', { exact: true })).toBeVisible()
-  await page.evaluate(() => window.__kurioMocks!.emit({ type: 'nft.updated', eventId: 'old', version: 1, resource: { type: 'nft', id: 'nft-1' }, payload: { priceEth: '0.01' } }))
+  await page.evaluate(() =>
+    window.__kurioMocks!.emit({
+      type: 'nft.updated',
+      eventId: 'old',
+      version: 1,
+      resource: { type: 'nft', id: 'nft-1' },
+      payload: { priceEth: '0.01' },
+    }),
+  )
   await expect(page.getByText('2.75 ETH', { exact: true })).toBeVisible()
-  await page.evaluate(() => { window.__kurioMocks!.disconnectSocket(); window.__kurioMocks!.emit({ type: 'nft.updated', resource: { type: 'nft', id: 'nft-1' }, payload: { priceEth: '3.25' } }); window.__kurioMocks!.reconnectSocket() })
+  await page.evaluate(() => {
+    window.__kurioMocks!.disconnectSocket()
+    window.__kurioMocks!.emit({
+      type: 'nft.updated',
+      resource: { type: 'nft', id: 'nft-1' },
+      payload: { priceEth: '3.25' },
+    })
+    window.__kurioMocks!.reconnectSocket()
+  })
   await expect(page.getByText('3.25 ETH', { exact: true })).toBeVisible()
 })
 
@@ -106,5 +143,5 @@ test('recurso inexistente e falha recuperável têm feedback', async ({ page }) 
   await expect(page.getByRole('alert')).toContainText('indisponível')
   await page.evaluate(() => window.__kurioMocks!.setScenario('default'))
   await page.getByRole('button', { name: 'Tentar novamente' }).click()
-  await expect(page.getByRole('link', { name: /Emerald Ape/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Emerald Ape #042/ })).toBeVisible()
 })

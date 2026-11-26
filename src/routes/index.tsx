@@ -1,8 +1,9 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { catalogSearchSchema } from '@/contracts'
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
+import { catalogSearchSchema, catalogSearchDefaults } from '@/contracts'
 import { HomePage } from '@/features/catalog/components/home-page'
 export const Route = createFileRoute('/')({
-  validateSearch: (search) => catalogSearchSchema.parse(search),
+  validateSearch: catalogSearchSchema,
+  search: { middlewares: [stripSearchParams(catalogSearchDefaults)] },
   component: Index,
 })
 function Index() {

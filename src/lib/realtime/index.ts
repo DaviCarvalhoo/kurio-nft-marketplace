@@ -2,7 +2,6 @@ import { io, type Socket } from 'socket.io-client'
 import { realtimeEventSchema } from '@/contracts'
 import { queryClient } from '../query-client'
 import { keys } from '../query-keys'
-import { clearSettledAttempt } from '../order-attempt'
 
 let socket: Socket | undefined
 let identity: string | null = null
@@ -84,7 +83,8 @@ export function connectRealtime(userId: string | null, token: string | null) {
         }),
       )
     } else if (identity) {
-      clearSettledAttempt(event.payload)
+      // Receiving a terminal event is not receipt delivery: a timed-out POST may
+      // still need its exact key/body to recover. useOrder clears it on display.
       queryClient.setQueryData(
         keys.order(identity, event.payload.id),
         (previous: { version: number; status: string } | undefined) =>

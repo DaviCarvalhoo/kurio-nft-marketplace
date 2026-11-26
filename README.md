@@ -1,6 +1,6 @@
 # Kurio NFT Marketplace
 
-Fundação do desafio frontend, implementada a partir de `design/FASE1.md`. A interface desta fase é funcional e usa os tokens fornecidos; a reprodução final dos frames pertence à Fase 2.
+Fundação do desafio frontend, com correções funcionais de `design/FASE2A.md`. A reprodução final dos frames pertence à Fase 2B.
 
 ## Execução
 
@@ -15,18 +15,18 @@ pnpm dev
 
 Abra **http://127.0.0.1:5177**. A porta é fixa e exclusiva para evitar executar testes contra outro projeto local. `pnpm install` gera o service worker oficial do MSW em `public/mockServiceWorker.js` e executa o pipeline Sharp. É possível repetir com `pnpm exec msw init public --save` e `pnpm optimize:images`.
 
-| Comando | Objetivo |
-| --- | --- |
-| `pnpm dev` | Desenvolvimento com mocks por padrão |
-| `pnpm typecheck` | Gerar a árvore de rotas e verificar TypeScript strict |
-| `pnpm lint` | ESLint flat config |
-| `pnpm build` | Typecheck e build otimizado |
-| `pnpm preview` | Servir o build local |
-| `pnpm test:e2e` | Playwright Chromium em 1440 e 390 px |
-| `pnpm test:visual` | Verificação inicial de overflow; baselines finais na Fase 2 |
-| `pnpm format` | Prettier |
-| `pnpm optimize:images` | PNG originais → WebP/AVIF em 400/800/1200 px |
-| `pnpm lighthouse` | Placeholder explícito da Fase 1; não realiza auditoria |
+| Comando                | Objetivo                                                    |
+| ---------------------- | ----------------------------------------------------------- |
+| `pnpm dev`             | Desenvolvimento com mocks por padrão                        |
+| `pnpm typecheck`       | Gerar a árvore de rotas e verificar TypeScript strict       |
+| `pnpm lint`            | ESLint flat config                                          |
+| `pnpm build`           | Typecheck e build otimizado                                 |
+| `pnpm preview`         | Servir o build local                                        |
+| `pnpm test:e2e`        | Playwright Chromium em 1440 e 390 px                        |
+| `pnpm test:visual`     | Verificação inicial de overflow; baselines finais na Fase 2 |
+| `pnpm format`          | Prettier                                                    |
+| `pnpm optimize:images` | PNG originais → WebP/AVIF em 400/800/1200 px                |
+| `pnpm lighthouse`      | Placeholder explícito da Fase 1; não realiza auditoria      |
 
 Antes dos testes: `pnpm exec playwright install chromium`. O relatório é escrito em `playwright-report/`, com traces e screenshots das falhas em `test-results/`.
 
@@ -34,20 +34,20 @@ Antes dos testes: `pnpm exec playwright install chromium`. O relatório é escri
 
 Copie `.env.example` para `.env` se precisar alterar os padrões:
 
-| Variável | Padrão | Comportamento |
-| --- | --- | --- |
-| `VITE_ENABLE_MOCKS` | `true` | Ativo também no build de demonstração; somente `false` desliga |
-| `VITE_HTTP_TIMEOUT` | `8000` | Timeout Axios em milissegundos |
-| `VITE_SOCKET_URL` | origem atual | Servidor Socket.IO; mocks usam a mesma origem |
+| Variável            | Padrão       | Comportamento                                                  |
+| ------------------- | ------------ | -------------------------------------------------------------- |
+| `VITE_ENABLE_MOCKS` | `true`       | Ativo também no build de demonstração; somente `false` desliga |
+| `VITE_HTTP_TIMEOUT` | `8000`       | Timeout Axios em milissegundos                                 |
+| `VITE_SOCKET_URL`   | origem atual | Servidor Socket.IO; mocks usam a mesma origem                  |
 
 Não existe backend real nesta entrega. Sem mocks, é necessário fornecer um backend REST `/api` e Socket.IO compatível. Service workers requerem localhost ou HTTPS.
 
 ## Contas fictícias
 
-| Usuário | E-mail | Senha de demonstração |
-| --- | --- | --- |
-| Ana Silva | `ana@kurio.dev` | `Kurio@123` |
-| Bruno Costa | `bruno@kurio.dev` | `Kurio@123` |
+| Usuário     | E-mail            | Senha de demonstração |
+| ----------- | ----------------- | --------------------- |
+| Ana Silva   | `ana@kurio.dev`   | `Kurio@123`           |
+| Bruno Costa | `bruno@kurio.dev` | `Kurio@123`           |
 
 O mock persiste somente hash SHA-256 com salt, nunca a senha em claro. Use dados fictícios também ao criar contas, perfis e carteiras. A autenticação é uma simulação local, não um serviço de segurança de produção.
 
@@ -61,23 +61,23 @@ Cupons: **KURIO10** aplica 10% de desconto; **GAS0** e **FRETE0** zeram a taxa d
 
 Selecione por `/?scenario=slow`, pelo painel **/dev/mocks** ou pela API abaixo. O cenário é mantido nas navegações e no refresh. O reset restaura banco, sessão, carrinho, favoritos, carteiras, pedidos, timers e latência. Ele retorna ao início.
 
-| Cenário | Resultado |
-| --- | --- |
-| `default` | Sucesso, latência de 100 ms, pedidos resolvidos em 1.8 s |
-| `empty` | Catálogo sem resultados |
-| `slow` | Latência de 2.5 s, skeletons visíveis |
-| `variable-latency` | Alternância determinística de 1.8 s e 80 ms |
-| `offline` | Falha de conexão MSW |
-| `http-500` | HTTP 503 transitório |
-| `http-4xx` | HTTP 422 de validação |
-| `session-expired` | Próxima consulta autenticada expira a sessão |
-| `unauthorized` | Recursos de sessão exigem autenticação |
-| `signup-conflict` | Cadastro retorna 409 |
-| `coupon-expired` | Cupom informado retorna expiração |
-| `price-change-during-checkout` | Após cotação, altera NFT para 9.99 ETH e emite evento |
-| `sold-out-during-checkout` | Após cotação, esgota a primeira edição e emite evento |
-| `order-timeout` | Cria pedido, mas primeira resposta leva 12 s; reenvio recupera o mesmo pedido |
-| `payment-declined` | Pedido nasce pendente e termina recusado |
+| Cenário                        | Resultado                                                                     |
+| ------------------------------ | ----------------------------------------------------------------------------- |
+| `default`                      | Sucesso, latência de 100 ms, pedidos resolvidos em 1.8 s                      |
+| `empty`                        | Catálogo sem resultados                                                       |
+| `slow`                         | Latência de 2.5 s, skeletons visíveis                                         |
+| `variable-latency`             | Alternância determinística de 1.8 s e 80 ms                                   |
+| `offline`                      | Falha de conexão MSW                                                          |
+| `http-500`                     | HTTP 503 transitório                                                          |
+| `http-4xx`                     | HTTP 422 de validação                                                         |
+| `session-expired`              | Próxima consulta autenticada expira a sessão                                  |
+| `unauthorized`                 | Recursos de sessão exigem autenticação                                        |
+| `signup-conflict`              | Cadastro retorna 409                                                          |
+| `coupon-expired`               | Cupom informado retorna expiração                                             |
+| `price-change-during-checkout` | Após cotação, altera NFT para 9.99 ETH e emite evento                         |
+| `sold-out-during-checkout`     | Após cotação, esgota a primeira edição e emite evento                         |
+| `order-timeout`                | Cria pedido, mas primeira resposta leva 12 s; reenvio recupera o mesmo pedido |
+| `payment-declined`             | Pedido nasce pendente e termina recusado                                      |
 
 Para cenários de sessão, volte a `default` no painel antes de entrar novamente. Para repetir alterações automáticas de checkout, selecione novamente o cenário ou restaure os dados.
 
@@ -105,8 +105,23 @@ Eventos podem incluir `version` para exercitar pacotes antigos. A API de control
 
 Consulte [ARCHITECTURE.md](ARCHITECTURE.md) para contratos, cache, sessão e limitações. Consulte [docs/VERIFICATION.md](docs/VERIFICATION.md) para a evidência exata da sessão de implementação.
 
-**A validação executável está pendente:** o ambiente desta sessão não disponibilizou Node/pnpm e recusou conexões ao registro npm. Assim, não foi possível instalar dependências, gerar `pnpm-lock.yaml` e o worker oficial, executar Sharp, typecheck, lint, build, Playwright ou iniciar o dev server deste projeto. Os scripts e testes foram escritos, mas não são apresentados como aprovados. Os assets otimizados entregues foram produzidos com ferramentas locais alternativas; o pipeline oficial usa Sharp.
+No sandbox offline, use `.tools/node.exe` e os bins instalados em `node_modules`, conforme `.tools/README.txt`. Não é necessário instalar pacotes para executar a Fase 2A.
 
-Depois de instalar em ambiente habilitado, execute os comandos acima, versione o lockfile e o worker gerados e corrija quaisquer problemas encontrados antes de considerar a fase validada. Deploy, fidelidade visual final, baselines definitivas e auditorias Lighthouse pertencem às próximas etapas do desafio.
+Smoke completo, em PowerShell:
 
-O commit final solicitado foi tentado com a mensagem `Fase 1: fundação`, sem coautoria, mas o sandbox recusou a criação de `.git/index.lock`. Os arquivos permanecem no diretório de trabalho; nenhum commit foi criado. `design/FASE2.md`, já não versionado no início, foi preservado.
+```powershell
+$env:SMOKE_PORT='5177'
+.tools/node.exe scripts/smoke.mjs
+```
+
+O script inicia e encerra um Vite e um Chromium por cenário, em sequência. Cobre catálogo, busca/filtros e URL, detalhe, carrinho persistido, login, compra confirmada, pagamento recusado e timeout real com recuperação idempotente após refresh. Observa os frames Engine.IO/Socket.IO recebidos pelo cliente, verifica a atualização da interface e falha em erros do console. Também mantém uma conexão ociosa por 31 segundos para verificar os heartbeats. Resultados e frames ficam em `test-results/smoke/`; falhas incluem trace.
+
+A porta padrão do script é 5173, mas este sandbox recusa essa porta com `EACCES`; 5177 é a alternativa validada. Para a suíte existente sem pnpm no PATH:
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '.tools/ms-playwright').Path
+$env:PLAYWRIGHT_VITE_COMMAND='.tools\node.exe node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5177'
+.tools/node.exe node_modules/@playwright/test/cli.js test
+```
+
+O Playwright usa um worker. Execute a suíte e o smoke separadamente para manter apenas um servidor/navegador ativo. Deploy, fidelidade visual final, baselines definitivas e auditorias Lighthouse pertencem às próximas etapas do desafio. Nenhum commit é necessário nesta fase.

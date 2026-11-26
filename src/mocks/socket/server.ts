@@ -1,11 +1,13 @@
 import { ws } from 'msw'
-import { SocketIo } from '@mswjs/socket.io-binding'
+import { toSocketIo } from '@mswjs/socket.io-binding'
 import { database, subscribeEvents } from '../db/store'
 
 const base = (import.meta.env.VITE_SOCKET_URL || location.origin).replace(/^http/, 'ws')
-const link = ws.link(`${base}/socket.io/*`, { protocol: new SocketIo() })
+// MSW 2.15 strips the /socket.io/ prefix before matching WebSocket handlers.
+const link = ws.link(`${base}/`)
 
-export const socketHandler = link.addEventListener('connection', ({ client }) => {
+export const socketHandler = link.addEventListener('connection', (connection) => {
+  const { client } = connection
   const token = new URL(client.url).searchParams.get('token')
   const session = token ? database().sessions[token] : undefined
   if (token && (!session || Date.parse(session.expiresAt) <= Date.now())) {
@@ -14,6 +16,9 @@ export const socketHandler = link.addEventListener('connection', ({ client }) =>
   }
   // Each connection joins an in-memory user room. Never broadcast a private event globally.
   const userId = session?.user.id
+  const io = toSocketIo(connection)
+  // The binding sends the handshake but does not schedule Engine.IO heartbeats.
+  const heartbeat = setInterval(() => client.send('2'), 25_000)
   const unsubscribe = subscribeEvents((event) => {
     if (event.type === 'order.updated' && event.userId !== userId) return
     if (
@@ -24,7 +29,10 @@ export const socketHandler = link.addEventListener('connection', ({ client }) =>
       client.close(1008, 'Sessão expirada')
       return
     }
-    client.send(JSON.stringify([event.type, event]))
+    io.client.emit(event.type, event)
   })
-  client.addEventListener('close', unsubscribe)
+  client.addEventListener('close', () => {
+    clearInterval(heartbeat)
+    unsubscribe()
+  })
 })

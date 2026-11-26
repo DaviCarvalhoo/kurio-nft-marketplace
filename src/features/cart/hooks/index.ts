@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { cartSchema, quoteSchema, type CartItem, type Cart } from '@/contracts'
+import { cartSchema, quoteSchema, type CartItem, type Cart, type Quote } from '@/contracts'
 import { guestCartId, http } from '@/lib/http'
 import { keys } from '@/lib/query-keys'
 import { queryClient } from '@/lib/query-client'
@@ -19,7 +19,8 @@ export function useCart() {
   })
 }
 export type CartAction =
-  | { type: 'add' | 'update'; item: CartItem }
+  | { type: 'add'; item: CartItem }
+  | { type: 'update'; item: CartItem }
   | { type: 'remove'; nftId: string; editionId: string }
   | { type: 'coupon'; code: string | null }
 export function useCartMutation() {
@@ -69,7 +70,7 @@ export function useCartMutation() {
 }
 export function useQuote(cart?: Cart, acceptChanges = false) {
   const identity = useCartIdentity()
-  return useQuery({
+  return useQuery<Quote>({
     queryKey: keys.quote(identity, cart?.version ?? 0, acceptChanges),
     enabled: Boolean(cart),
     staleTime: 15_000,
@@ -79,5 +80,17 @@ export function useQuote(cart?: Cart, acceptChanges = false) {
         : false,
     queryFn: async ({ signal }) =>
       quoteSchema.parse((await http.post('/quotes', { acceptChanges }, { signal })).data),
+  })
+}
+export function useAcceptQuote() {
+  return useMutation({
+    mutationFn: async () => {
+      await http.post('/quotes', { acceptChanges: true })
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        predicate: ({ queryKey }) => ['cart', 'quote'].includes(String(queryKey[2])),
+      })
+    },
   })
 }
