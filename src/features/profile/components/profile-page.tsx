@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Failure, Loading } from '@/components/layout/feedback'
 import { AccountLayout } from '@/components/layout/account-layout'
 import { NftCard, PasswordInput } from '@/components/layout/market'
-import { errorMessage } from '@/lib/http'
+import { applyFieldErrors, errorMessage } from '@/lib/http'
 
 const passwordFormSchema = passwordChangeSchema
   .extend({ confirmPassword: z.string() })
@@ -84,9 +84,13 @@ function ProfileForm({ profile }: { profile: Profile }) {
                       pass.reset()
                       toast.success('Senha alterada.')
                     },
+                    onError: (error) => applyFieldErrors(error, pass.setError),
                   })
               },
-              onError: (error) => toast.error(errorMessage(error)),
+              onError: (error) => {
+                applyFieldErrors(error, form.setError)
+                toast.error(errorMessage(error))
+              },
             },
           )
         })}

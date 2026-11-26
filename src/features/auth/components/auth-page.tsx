@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { PasswordInput } from '@/components/layout/market'
 import { unavailableNotice } from '@/lib/notices'
-import { errorMessage } from '@/lib/http'
+import { applyFieldErrors, errorMessage } from '@/lib/http'
 import googleIcon from '@/assets/google.svg'
 
 function safeRedirect(value?: string) {
@@ -57,8 +57,10 @@ function AuthForm({ signup, destination }: { signup: boolean; destination?: stri
   const {
     register: field,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema) })
+  const onError = (error: unknown) => applyFieldErrors(error, setError, { username: 'name' })
   const pending = login.isPending || register.isPending
   return (
     <>
@@ -71,8 +73,9 @@ function AuthForm({ signup, destination }: { signup: boolean; destination?: stri
           if (signup)
             register.mutate(signupSchema.parse({ ...data, username: data.name }), {
               onSuccess: complete,
+              onError,
             })
-          else login.mutate(loginSchema.parse(data), { onSuccess: complete })
+          else login.mutate(loginSchema.parse(data), { onSuccess: complete, onError })
         })}
         className="auth-form"
       >

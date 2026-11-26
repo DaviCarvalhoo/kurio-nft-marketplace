@@ -1,4 +1,5 @@
 ﻿import { useState } from 'react'
+import { applyFieldErrors } from '@/lib/http'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
@@ -14,6 +15,7 @@ function WalletForm({ wallet, kind }: { wallet?: Wallet; kind: 'primary' | 'seco
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<WalletInput>({
     resolver: zodResolver(walletInputSchema),
@@ -72,7 +74,10 @@ function WalletForm({ wallet, kind }: { wallet?: Wallet; kind: 'primary' | 'seco
       onSubmit={handleSubmit((data) =>
         mutation.mutate(
           { ...data, id: wallet?.id },
-          { onSuccess: () => toast.success('Carteira salva.') },
+          {
+            onSuccess: () => toast.success('Carteira salva.'),
+            onError: (error) => applyFieldErrors(error, setError),
+          },
         ),
       )}
     >
