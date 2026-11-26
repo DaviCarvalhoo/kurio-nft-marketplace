@@ -10,6 +10,8 @@ Autoridade visual: os 15 arquivos em `design/screens`, inspecionados antes da im
 - Avaliações exibem a nota e a contagem da API. Comentários individuais não são inventados; a aba informa sua indisponibilidade nesta demonstração. As quatro miniaturas repetem a arte disponível, como nas referências.
 - Editorial, newsletter, recuperação de senha e ações sociais mostram avisos explícitos de indisponibilidade. Atividade, Ofertas, Arquivos e Suporte estão desabilitados e marcados “em breve”.
 - O recibo identifica a transação e o explorador como simulados; usa um ícone de envelope do Lucide. A confirmação exige pedido `confirmed` e apresenta o snapshot, com detalhes extras do explorador local.
+- Mobile: a barra inferior do frame de início também aparece em Perfil e Carteiras (que não têm frame mobile), com o item ativo destacado e badge do carrinho. O botão central abre a busca. Perfil e Carteiras usam atalhos em chips roláveis; os itens “em breve” ficam ocultos no celular. O rodapé completo é só do desktop, porque os frames mobile não o mostram. A paginação no celular mostra a primeira, a última e as vizinhas da atual, com reticências.
+- `/login`, `/signup` e `/registro` redirecionam para `/entrar` e `/cadastro`, preservando o destino.
 - Elementos interativos mantêm foco visível, descrições de erros e foco preso nos dialogs/drawers. O modal de autenticação escurece levemente a home; no mobile, vira página completa. Movimentos respeitam `prefers-reduced-motion`.
 
 As capturas finais e o relatório de medidas ficam em `design/review/`. As baselines Playwright de início, detalhe, carrinho e pagamento ficam em `tests/visual/foundation.spec.ts-snapshots/`.

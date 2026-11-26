@@ -1,6 +1,6 @@
 ﻿import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useRouter, useRouterState } from '@tanstack/react-router'
-import { Heart, Home, LogIn, Search, ShoppingCart, User } from 'lucide-react'
+import { Heart, Home, LogIn, ScanLine, Search, ShoppingCart, User } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
@@ -61,6 +61,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const auth = path === '/entrar' || path === '/cadastro'
   const account = path === '/perfil' || path === '/carteiras'
   const home = path === '/' || auth
+  const favorites = path === '/perfil' && location.searchStr.includes('favoritos')
   const count = cart.data?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0
   return (
     <div
@@ -182,36 +183,44 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <SiteFooter />
         </Suspense>
       )}
-      {home && !auth && (
+      {((home && !auth) || account) && (
         <nav className="mobile-tabbar" aria-label="Navegação inferior">
-          <Link to="/" aria-label="Início" className="active">
+          <Link
+            to="/"
+            aria-label="Início"
+            activeProps={{ className: '' }}
+            className={path === '/' ? 'active' : ''}
+          >
             <Home size={22} fill="currentColor" />
           </Link>
-          <Link to="/perfil" search={{ section: 'favoritos' }} aria-label="Favoritos">
+          <Link
+            to="/perfil"
+            search={{ section: 'favoritos' }}
+            aria-label="Favoritos"
+            activeProps={{ className: '' }}
+            className={favorites ? 'active' : ''}
+          >
             <Heart size={23} fill="currentColor" />
           </Link>
-          <Link to="/" hash="catalogo" className="tabbar-center" aria-label="Explorar NFTs">
-            <ShoppingCart size={28} />
-          </Link>
-          <Link to="/carrinho" aria-label={`Carrinho, ${count} itens`}>
+          <button
+            className="tabbar-center"
+            aria-label="Buscar NFTs"
+            onClick={() => setMenuOpen(true)}
+          >
+            <ScanLine size={26} />
+          </button>
+          <Link to="/carrinho" className="tabbar-cart" aria-label={`Carrinho, ${count} itens`}>
             <ShoppingCart size={23} />
+            {count > 0 && <span aria-hidden="true">{count}</span>}
           </Link>
-          {session.data ? (
-            <details className="user-menu">
-              <summary aria-label="Perfil">
-                <User size={22} />
-              </summary>
-              <div>
-                <Link to="/perfil">Meu perfil</Link>
-                <Link to="/carteiras">Carteiras</Link>
-                <button onClick={() => logout.mutate()}>Sair</button>
-              </div>
-            </details>
-          ) : (
-            <Link to="/entrar" aria-label="Perfil">
-              <User size={23} fill="currentColor" />
-            </Link>
-          )}
+          <Link
+            to={session.data ? '/perfil' : '/entrar'}
+            aria-label="Perfil"
+            activeProps={{ className: '' }}
+            className={account && !favorites ? 'active' : ''}
+          >
+            <User size={23} fill="currentColor" />
+          </Link>
         </nav>
       )}
       <Toaster />

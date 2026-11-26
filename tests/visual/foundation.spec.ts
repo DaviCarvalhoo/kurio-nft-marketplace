@@ -33,9 +33,10 @@ test('páginas não perdem conteúdo em tablet e zoom de 200%', async ({ page })
       await page.goto(path)
       await page.locator('main').waitFor()
       await page.evaluate(() => document.fonts.ready)
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-        true,
-      )
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        `${path} em ${width}px não pode rolar na horizontal`,
+      ).toBe(true)
     }
   }
 })

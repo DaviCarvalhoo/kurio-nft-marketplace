@@ -317,11 +317,18 @@ export function CheckoutPage() {
                             if (available) selectWallet(available.id)
                           }}
                         />
-                        {!available && <small>Cadastre em Carteiras</small>}
                       </label>
                     )
                   })}
                 </div>
+                {wallets.data &&
+                  wallets.data.length > 0 &&
+                  new Set(wallets.data.map((w) => w.provider ?? 'MetaMask')).size < 3 && (
+                    <p className="provider-hint">
+                      Provedores sem carteira cadastrada ficam indisponíveis.{' '}
+                      <Link to="/carteiras">Cadastrar carteira</Link>
+                    </p>
+                  )}
               </div>
               <div className="connection-controls">
                 <Button

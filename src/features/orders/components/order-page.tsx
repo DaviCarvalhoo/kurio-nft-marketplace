@@ -43,7 +43,7 @@ export function OrderPage({ id }: { id: string }) {
         if (!open) void navigate({ to: '/' })
       }}
     >
-      <DialogContent className="receipt-dialog">
+      <DialogContent className="receipt-dialog md:translate-y-0 max-md:translate-x-0 max-md:translate-y-0">
         <div className="receipt-heading">
           <MailCheck size={80} strokeWidth={1} />
           <DialogTitle>

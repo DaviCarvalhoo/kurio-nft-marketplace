@@ -208,3 +208,47 @@ test('navegação por teclado: skip link e foco preso no diálogo de login', asy
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
 })
+
+test('login cabe inteiro na tela e /login leva para /entrar mantendo o destino', async ({
+  page,
+}) => {
+  await boot(page)
+  await page.goto('/login?redirect=/carteiras')
+  await expect(page).toHaveURL(/\/entrar\?redirect=%2Fcarteiras/)
+  const submit = page.getByRole('button', { name: 'Entrar', exact: true })
+  await expect(submit).toBeVisible()
+  const viewport = page.viewportSize()!
+  for (const locator of [page.getByLabel('E-mail', { exact: true }), submit]) {
+    const box = (await locator.boundingBox())!
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
+  }
+  if (viewport.width >= 768) {
+    // O modal do desktop mostra as abas Entrar | Criar conta e o botão de fechar.
+    await expect(page.getByRole('link', { name: 'Criar conta' })).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Fechar' })).toBeInViewport()
+  }
+})
+
+test('barra inferior do celular navega entre início, busca, carrinho e conta', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-mobile', 'Barra inferior existe só no celular')
+  await boot(page)
+  await login(page)
+  await page.goto('/')
+  const tabbar = page.getByRole('navigation', { name: 'Navegação inferior' })
+  await tabbar.getByRole('button', { name: 'Buscar NFTs' }).click()
+  await expect(page.getByRole('dialog', { name: 'Buscar NFTs' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await tabbar.getByRole('link', { name: 'Perfil' }).click()
+  await expect(page).toHaveURL(/perfil/)
+  await expect(tabbar.getByRole('link', { name: 'Perfil' })).toHaveClass(/active/)
+  await page
+    .getByRole('navigation', { name: 'Minha conta' })
+    .getByRole('link', { name: 'Carteiras' })
+    .click()
+  await expect(page).toHaveURL(/carteiras/)
+  await tabbar.getByRole('link', { name: /Carrinho/ }).click()
+  await expect(page).toHaveURL(/carrinho/)
+})

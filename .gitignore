@@ -11,3 +11,5 @@ src/routeTree.gen.ts
 
 .vercel
 .env*
+.tanstack
+*.tsbuildinfo

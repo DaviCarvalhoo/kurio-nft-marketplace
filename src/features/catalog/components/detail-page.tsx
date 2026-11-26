@@ -2,6 +2,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Mail, Search, Star, Twitter, Linkedin, ShoppingCart } from 'lucide-react'
 import { toast } from 'sonner'
+import { isAxiosError } from 'axios'
 import { useNft } from '../hooks'
 import { useCartMutation } from '@/features/cart/hooks'
 import { Button } from '@/components/ui/button'
@@ -31,10 +32,15 @@ export function DetailPage({ id }: { id: string }) {
         <Loading cards={2} />
       </div>
     )
-  if (query.isError)
+  // Falha num refetch de fundo não derruba a página: os dados já carregados continuam na tela.
+  if (query.isError && !query.data)
     return (
       <div className="empty-state">
-        <h1>NFT não encontrado</h1>
+        <h1>
+          {isAxiosError(query.error) && query.error.response?.status === 404
+            ? 'NFT não encontrado'
+            : 'Não foi possível carregar este NFT'}
+        </h1>
         <Failure
           error={query.error}
           retry={() => {
@@ -108,8 +114,9 @@ export function DetailPage({ id }: { id: string }) {
               <span className="mobile-rating">
                 <Star size={14} fill="currentColor" />
                 {nft.rating}
+                <span className="rating-count">({nft.reviewCount})</span>
               </span>
-              <span>
+              <span className="desktop-copy">
                 {nft.reviewCount}
                 <span className="desktop-copy"> avaliações de colecionadores</span>
               </span>
@@ -219,10 +226,10 @@ export function DetailPage({ id }: { id: string }) {
       <section className="detail-tabs">
         <div role="tablist" aria-label="Informações do NFT" onKeyDown={moveSelection}>
           <button role="tab" aria-selected={tab === 'details'} onClick={() => setTab('details')}>
-            Detalhes do NFT
+            Detalhes<span className="desktop-copy"> do NFT</span>
           </button>
           <button role="tab" aria-selected={tab === 'reviews'} onClick={() => setTab('reviews')}>
-            Avaliações de colecionadores ({nft.reviewCount})
+            Avaliações<span className="desktop-copy"> de colecionadores</span> ({nft.reviewCount})
           </button>
         </div>
         <div role="tabpanel">

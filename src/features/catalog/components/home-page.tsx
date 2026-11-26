@@ -1,6 +1,6 @@
 ﻿import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, ChevronRight, Search, SlidersHorizontal } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { ArrowRight, ChevronLeft, ChevronRight, Search, SlidersHorizontal } from 'lucide-react'
 import { collections, catalogSearchDefaults, type CatalogSearch } from '@/contracts'
 import { useCatalog } from '../hooks'
 import { Button } from '@/components/ui/button'
@@ -295,18 +295,41 @@ export function HomePage({ search }: { search: CatalogSearch }) {
                 ))}
               </div>
               <nav className="pagination" aria-label="Paginação">
-                {Array.from({ length: catalog.data.pages }, (_, i) => (
+                {search.page > 1 && (
                   <button
-                    key={i}
-                    aria-label={'Página ' + (i + 1)}
-                    aria-current={search.page === i + 1 ? 'page' : undefined}
-                    onClick={() => update({ page: i + 1 })}
+                    className="pagination-step"
+                    aria-label="Página anterior"
+                    onClick={() => update({ page: search.page - 1 })}
                   >
-                    {i + 1}
+                    <ChevronLeft size={16} />
                   </button>
-                ))}
+                )}
+                {Array.from({ length: catalog.data.pages }, (_, i) => {
+                  const last = catalog.data.pages - 1
+                  const far = Math.abs(i + 1 - search.page) > 1 && i !== 0 && i !== last
+                  // No celular as páginas distantes somem e uma reticência marca o salto.
+                  const gap = far && (i === 1 || i === last - 1)
+                  return (
+                    <Fragment key={i}>
+                      {gap && (
+                        <span className="page-gap" aria-hidden="true">
+                          …
+                        </span>
+                      )}
+                      <button
+                        className={far ? 'page-far' : undefined}
+                        aria-label={'Página ' + (i + 1)}
+                        aria-current={search.page === i + 1 ? 'page' : undefined}
+                        onClick={() => update({ page: i + 1 })}
+                      >
+                        {i + 1}
+                      </button>
+                    </Fragment>
+                  )
+                })}
                 {search.page < catalog.data.pages && (
                   <button
+                    className="pagination-step"
                     aria-label="Próxima página"
                     onClick={() => update({ page: search.page + 1 })}
                   >

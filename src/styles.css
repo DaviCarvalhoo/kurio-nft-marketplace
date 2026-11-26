@@ -2864,7 +2864,6 @@
   .receipt-dialog {
     position: fixed;
     inset: 0;
-    transform: none;
     width: 100%;
     max-width: none;
     max-height: 100dvh;
@@ -2929,7 +2928,6 @@ body:has(.auth-dialog) [data-slot='dialog-overlay'] {
 @media (min-width: 768px) {
   .auth-dialog {
     top: 160px;
-    transform: translateX(-50%);
     max-height: calc(100dvh - 180px);
   }
   .is-auth .home-hero {
@@ -2948,7 +2946,6 @@ body:has(.auth-dialog) [data-slot='dialog-overlay'] {
   }
   .receipt-dialog {
     top: 70px;
-    transform: translateX(-50%);
     max-height: calc(100dvh - 100px);
   }
   .receipt-meta {
@@ -3020,16 +3017,20 @@ body:has(.auth-dialog) [data-slot='dialog-overlay'] {
   margin: 4px 0 8px;
 }
 .detail-loading > div {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .detail-loading .shimmer:first-child {
   height: 445px;
+  /* Altura fixa: sem isto o aspect-square deriva a largura da altura e estoura a coluna. */
+  aspect-ratio: auto;
 }
 .checkout-loading > div {
-  grid-template-columns: 1.8fr 1fr;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
 }
 .checkout-loading .shimmer:first-child {
   height: 700px;
+  /* Altura fixa: sem isto o aspect-square deriva a largura da altura e estoura a coluna. */
+  aspect-ratio: auto;
 }
 @media (max-width: 767px) {
   .checkout-layout .collector-form {
@@ -3074,19 +3075,6 @@ body:has(.auth-dialog) [data-slot='dialog-overlay'] {
   }
   .hero-art {
     z-index: 2;
-  }
-}
-@media (min-width: 768px) {
-  .auth-dialog,
-  .receipt-dialog {
-    translate: -50% 0;
-    transform: none;
-  }
-}
-@media (max-width: 767px) {
-  .receipt-dialog {
-    translate: none;
-    transform: none;
   }
 }
 @media (max-width: 767px) {
@@ -3143,5 +3131,163 @@ body:has(.auth-dialog) [data-slot='dialog-overlay'] {
   }
   .signup-mobile #auth-name {
     text-align: center;
+  }
+}
+
+/* Revisão mobile: navegação de app, conta, paginação, carrinho e detalhe */
+.provider-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--color-text-secondary);
+}
+.provider-hint a {
+  color: var(--color-text-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rating-count {
+  margin-left: 2px;
+}
+@media (max-width: 767px) {
+  /* No celular a navegação é a barra inferior; o Figma mobile não tem rodapé. */
+  .site-footer {
+    display: none;
+  }
+  .is-account .page-main,
+  .is-home .page-main {
+    padding-bottom: 130px;
+  }
+  .tabbar-center {
+    border: 0;
+    cursor: pointer;
+  }
+  .tabbar-cart {
+    position: relative;
+  }
+  .tabbar-cart > span {
+    position: absolute;
+    top: -7px;
+    right: -11px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: var(--color-text-accent);
+    color: var(--color-ink);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 17px;
+    text-align: center;
+  }
+  .mobile-tabbar > a {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Conta: título e atalhos em chips roláveis, sem itens indisponíveis. */
+  .account-menu {
+    background: transparent;
+    margin: 0 -24px 28px;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .account-menu h2 {
+    font-size: 22px;
+    line-height: 28px;
+    padding: 0 24px;
+    margin-bottom: 16px;
+  }
+  .account-menu nav {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0 24px 4px;
+    scrollbar-width: none;
+  }
+  .account-menu nav::-webkit-scrollbar {
+    display: none;
+  }
+  .account-menu nav > a,
+  .account-menu nav > button {
+    flex-shrink: 0;
+    min-height: 38px;
+    padding: 8px 14px;
+    gap: 8px;
+    border: 1px solid var(--color-border-soft);
+    border-radius: 40px;
+    background: var(--color-surface-card);
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .account-menu nav > a.active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+  .account-menu nav > a.active:before {
+    display: none;
+  }
+  .account-menu nav > button:disabled {
+    display: none;
+  }
+  .account-menu .account-logout {
+    margin: 0;
+    border-top: 1px solid var(--color-border-soft);
+    color: var(--color-text-accent);
+  }
+
+  /* Paginação: anterior, primeira, vizinhas, última e próxima, sem quebrar linha. */
+  .pagination {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-top: 48px;
+  }
+  .pagination .page-far {
+    display: none;
+  }
+  .pagination button {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  /* Carrinho: resumo encostado no rodapé da tela, como no Figma. */
+  .is-cart .page-main {
+    padding-bottom: 0;
+  }
+  .cart-layout {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 116px);
+  }
+  .cart-summary {
+    margin-top: auto;
+    padding-top: 28px;
+  }
+  .cart-rows {
+    margin-bottom: 24px;
+  }
+
+  /* Detalhe: abas curtas numa linha. */
+  .detail-tabs [role='tablist'] {
+    font-size: 13px;
+    gap: 24px;
+    white-space: nowrap;
+  }
+}
+.page-gap {
+  display: none;
+}
+@media (max-width: 767px) {
+  .page-gap {
+    display: block;
+    width: 14px;
+    text-align: center;
+    color: var(--color-text-secondary);
   }
 }

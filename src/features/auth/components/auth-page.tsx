@@ -187,7 +187,8 @@ function AuthForm({ signup, destination }: { signup: boolean; destination?: stri
       <div className="auth-divider">Ou continue com</div>
       <div className="social-auth">
         <button title="Indisponível na demonstração" onClick={unavailableNotice}>
-          <img src={googleIcon} alt="" width={20} height={20} aria-hidden="true" />Continuar com Google
+          <img src={googleIcon} alt="" width={20} height={20} aria-hidden="true" />
+          Continuar com Google
         </button>
         <button title="Indisponível na demonstração" onClick={unavailableNotice}>
           <b className="facebook-symbol">f</b>Continuar com Facebook
@@ -238,7 +239,9 @@ export function AuthPage({
             if (!open) void navigate({ to: safeRedirect(destination) })
           }}
         >
-          <DialogContent className={'auth-dialog ' + (signup ? 'signup-dialog' : '')}>
+          <DialogContent
+            className={'auth-dialog md:translate-y-0 ' + (signup ? 'signup-dialog' : '')}
+          >
             <DialogTitle className="auth-tabs">{title}</DialogTitle>
             <DialogDescription>
               {signup
