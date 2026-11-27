@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useAcceptQuote, useCart, useQuote } from '@/features/cart/hooks'
@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Failure, Loading } from '@/components/layout/feedback'
-import { Breadcrumb, MobileTitle } from '@/components/layout/market'
+import { Breadcrumb, EnsInput, MobileTitle } from '@/components/layout/market'
 import { eth } from '@/lib/money'
 
 const collectorSchema = z.object({
@@ -24,7 +24,12 @@ const collectorSchema = z.object({
   username: z.string().trim().min(2, 'Informe seu nome de usuário.'),
   profileName: z.string().max(100),
   referral: z.string().max(100),
-  ens: z.string().max(100),
+  ens: z
+    .string()
+    .max(100)
+    .refine((value) => !value || /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.eth$/i.test(value), {
+      message: 'Use letras, números ou hífen no nome ENS.',
+    }),
   note: z.string().max(500, 'Use até 500 caracteres.'),
 })
 type Collector = z.infer<typeof collectorSchema>
@@ -50,6 +55,7 @@ export function CheckoutPage() {
   const attempt = readAttempt(session?.user.id ?? '')
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<Collector>({
@@ -216,7 +222,9 @@ export function CheckoutPage() {
                       const wallet = wallets.data?.find((w) => w.network === e.target.value)
                       if (wallet) selectWallet(wallet.id)
                     }}
+                    disabled={!selectedWallet}
                   >
+                    {!selectedWallet && <option value="">Selecione uma rede</option>}
                     {[...new Set(wallets.data?.map((w) => w.network))].map((network) => (
                       <option key={network}>{network}</option>
                     ))}
@@ -244,15 +252,48 @@ export function CheckoutPage() {
                   <label htmlFor="checkout-provider">
                     Tipo de carteira<span className="required-mark">*</span>
                   </label>
-                  <Input
+                  <select
                     id="checkout-provider"
-                    value={selectedWallet?.provider ?? 'MetaMask'}
-                    readOnly
-                  />
+                    value={selectedWallet?.id ?? ''}
+                    disabled={!selectedWallet}
+                    onChange={(e) => selectWallet(e.target.value)}
+                  >
+                    {!selectedWallet && <option value="">Selecione uma carteira</option>}
+                    {wallets.data
+                      ?.filter((w) => w.network === selectedWallet?.network)
+                      .map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.provider}
+                        </option>
+                      ))}
+                  </select>
                 </div>
                 {field('referral', 'Código de indicação')}
                 {field('email', 'E-mail', true)}
-                {field('ens', 'Nome ENS')}
+                <div className="field">
+                  <label htmlFor="collector-ens">Nome ENS</label>
+                  <Controller
+                    control={control}
+                    name="ens"
+                    render={({ field: ens }) => (
+                      <EnsInput
+                        id="collector-ens"
+                        name={ens.name}
+                        ref={ens.ref}
+                        value={ens.value}
+                        onChange={ens.onChange}
+                        onBlur={ens.onBlur}
+                        aria-invalid={!!errors.ens}
+                        aria-describedby={errors.ens ? 'ens-error' : undefined}
+                      />
+                    )}
+                  />
+                  {errors.ens && (
+                    <p id="ens-error" className="form-error">
+                      {errors.ens.message}
+                    </p>
+                  )}
+                </div>
               </div>
               <Link className="other-wallet" to="/carteiras">
                 ◯ Usar outra carteira?

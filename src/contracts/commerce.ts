@@ -87,7 +87,7 @@ export const walletInputSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['ens'],
-        message: 'Informe um nome ENS terminado em .eth.',
+        message: 'Use letras, números ou hífen no nome ENS.',
       })
   })
 export const walletSchema = z.object({

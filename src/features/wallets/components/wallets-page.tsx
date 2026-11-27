@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { applyFieldErrors } from '@/lib/http'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { useWallets, useSaveWallet } from '../hooks'
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Failure, Loading } from '@/components/layout/feedback'
 import { AccountLayout } from '@/components/layout/account-layout'
+import { EnsInput } from '@/components/layout/market'
 
 function WalletForm({
   wallet,
@@ -23,6 +24,7 @@ function WalletForm({
   const mutation = useSaveWallet()
   const {
     register,
+    control,
     handleSubmit,
     setError,
     formState: { errors },
@@ -61,14 +63,33 @@ function WalletForm({
         {label}
         {required && <span className="required-mark">*</span>}
       </label>
-      <Input
-        id={kind + '-' + name}
-        placeholder={placeholder}
-        type={name === 'email' ? 'email' : 'text'}
-        aria-invalid={!!errors[name]}
-        aria-describedby={errors[name] ? kind + '-' + name + '-error' : undefined}
-        {...register(name)}
-      />
+      {name === 'ens' ? (
+        <Controller
+          control={control}
+          name="ens"
+          render={({ field: ens }) => (
+            <EnsInput
+              id={kind + '-ens'}
+              name={ens.name}
+              ref={ens.ref}
+              value={ens.value}
+              onChange={ens.onChange}
+              onBlur={ens.onBlur}
+              aria-invalid={!!errors.ens}
+              aria-describedby={errors.ens ? kind + '-ens-error' : undefined}
+            />
+          )}
+        />
+      ) : (
+        <Input
+          id={kind + '-' + name}
+          placeholder={placeholder}
+          type={name === 'email' ? 'email' : 'text'}
+          aria-invalid={!!errors[name]}
+          aria-describedby={errors[name] ? kind + '-' + name + '-error' : undefined}
+          {...register(name)}
+        />
+      )}
       {errors[name] && (
         <p className="form-error" id={kind + '-' + name + '-error'}>
           {errors[name]?.message}

@@ -1,6 +1,6 @@
 ﻿import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Image } from 'lucide-react'
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Failure, Loading } from '@/components/layout/feedback'
 import { AccountLayout } from '@/components/layout/account-layout'
-import { NftCard, PasswordInput } from '@/components/layout/market'
+import { EnsInput, NftCard, PasswordInput } from '@/components/layout/market'
 import { applyFieldErrors, errorMessage } from '@/lib/http'
 
 const passwordFormSchema = passwordChangeSchema
@@ -49,13 +49,32 @@ function ProfileForm({ profile }: { profile: Profile }) {
         {label}
         {required && <span className="required-mark">*</span>}
       </label>
-      <Input
-        id={'profile-' + name}
-        type={name === 'email' ? 'email' : 'text'}
-        aria-invalid={!!form.formState.errors[name]}
-        aria-describedby={form.formState.errors[name] ? name + '-error' : undefined}
-        {...form.register(name)}
-      />
+      {name === 'ens' ? (
+        <Controller
+          control={form.control}
+          name="ens"
+          render={({ field: ens }) => (
+            <EnsInput
+              id="profile-ens"
+              name={ens.name}
+              ref={ens.ref}
+              value={ens.value ?? ''}
+              onChange={ens.onChange}
+              onBlur={ens.onBlur}
+              aria-invalid={!!form.formState.errors.ens}
+              aria-describedby={form.formState.errors.ens ? 'ens-error' : undefined}
+            />
+          )}
+        />
+      ) : (
+        <Input
+          id={'profile-' + name}
+          type={name === 'email' ? 'email' : 'text'}
+          aria-invalid={!!form.formState.errors[name]}
+          aria-describedby={form.formState.errors[name] ? name + '-error' : undefined}
+          {...form.register(name)}
+        />
+      )}
       {form.formState.errors[name] && (
         <p id={name + '-error'} className="form-error">
           {form.formState.errors[name]?.message}

@@ -158,6 +158,35 @@ export function PasswordInput(props: ComponentProps<typeof Input>) {
     </div>
   )
 }
+// O Figma mostra o ENS com o sufixo .eth fixo: o visitante digita só o nome.
+export function EnsInput({
+  value,
+  onChange,
+  ...props
+}: Omit<ComponentProps<typeof Input>, 'value' | 'onChange'> & {
+  value?: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="ens-input">
+      <Input
+        {...props}
+        value={(value ?? '').replace(/\.eth$/i, '')}
+        placeholder="seunome"
+        autoCapitalize="none"
+        spellCheck={false}
+        onChange={(event) => {
+          const name = event.target.value
+            .replace(/\s/g, '')
+            .toLowerCase()
+            .replace(/\.eth$/i, '')
+          onChange(name ? name + '.eth' : '')
+        }}
+      />
+      <span aria-hidden="true">.eth</span>
+    </div>
+  )
+}
 export function Breadcrumb({ children }: { children?: ReactNode }) {
   return (
     <nav className="breadcrumb" aria-label="Caminho da página">

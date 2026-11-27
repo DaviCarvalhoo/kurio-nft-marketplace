@@ -990,7 +990,7 @@
 .stepper button {
   width: 24px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--color-primary);
   color: var(--color-ink);
   display: grid;
@@ -1732,7 +1732,7 @@
   padding: 8px;
 }
 .cart-row .stepper {
-  gap: 4px;
+  gap: 10px;
 }
 .cart-row .stepper button {
   height: 28px;
@@ -1848,9 +1848,56 @@
 }
 .field select {
   width: 100%;
-  background: var(--color-ink);
+  appearance: none;
+  background: var(--color-ink)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b39463' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
   border: 1px solid var(--color-border);
   color: var(--color-secondary);
+  padding-right: 40px;
+}
+.field select:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.field select option {
+  background: var(--color-ink);
+  color: var(--color-foreground);
+}
+/* Nome ENS: o visitante digita o nome e o sufixo .eth fica fixo, como no Figma. */
+.ens-input {
+  display: flex;
+  height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  background: var(--color-ink);
+}
+.ens-input:has(:focus-visible) {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+.ens-input:has([aria-invalid='true']) {
+  border-color: var(--color-destructive);
+}
+.field .ens-input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 3px 0 0 3px;
+  background: transparent;
+}
+.field .ens-input input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.ens-input span {
+  display: grid;
+  place-items: center;
+  padding: 0 14px;
+  border-left: 1px solid var(--color-border);
+  color: var(--color-foreground);
+  font-size: 14px;
 }
 .required-mark {
   color: #f0835d;

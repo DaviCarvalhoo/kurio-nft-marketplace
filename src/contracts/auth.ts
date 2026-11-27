@@ -39,15 +39,25 @@ export const sessionSchema = z.object({
   user: profileSchema,
   expiresAt: z.iso.datetime(),
 })
-export const profileUpdateSchema = profileSchema.pick({
-  name: true,
-  email: true,
-  bio: true,
-  avatar: true,
-  username: true,
-  ens: true,
-  walletAlias: true,
-})
+export const profileUpdateSchema = profileSchema
+  .pick({
+    name: true,
+    email: true,
+    bio: true,
+    avatar: true,
+    username: true,
+    ens: true,
+    walletAlias: true,
+  })
+  .extend({
+    ens: z
+      .string()
+      .max(100)
+      .optional()
+      .refine((value) => !value || /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.eth$/i.test(value), {
+        message: 'Use letras, números ou hífen no nome ENS.',
+      }),
+  })
 export const passwordChangeSchema = z.object({
   currentPassword: z.string().min(1),
   newPassword: passwordSchema,

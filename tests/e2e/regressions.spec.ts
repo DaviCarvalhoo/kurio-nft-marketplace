@@ -355,3 +355,36 @@ test('14: adicionar carteira secundária fica na seção e desaparece após cada
     page.locator('.secondary-wallet').getByRole('button', { name: 'Salvar carteira' }),
   ).toBeVisible()
 })
+
+test('pagamento segue o Figma: tipo de carteira em lista e ENS com sufixo .eth', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'no celular o perfil do colecionador fica recolhido no pagamento')
+  await boot(page)
+  await login(page)
+  await toCheckout(page)
+  const provider = page.getByLabel('Tipo de carteira', { exact: false })
+  await expect(provider).toHaveJSProperty('tagName', 'SELECT')
+  await expect(provider.locator('option:checked')).toHaveText('MetaMask')
+  const ens = page.locator('#collector-ens')
+  await ens.fill('ana colecionadora')
+  await expect(ens).toHaveValue('anacolecionadora')
+  await expect(page.locator('.ens-input span')).toHaveText('.eth')
+  await ens.fill('ana!')
+  await page.getByRole('button', { name: 'Conectar carteira', exact: true }).click()
+  await page.getByRole('button', { name: 'Revisar compra' }).click()
+  await expect(page.getByText('Use letras, números ou hífen no nome ENS.')).toBeVisible()
+  await ens.fill('ana')
+  await page.getByRole('button', { name: 'Revisar compra' }).click()
+  await expect(page.getByRole('dialog', { name: 'Revise sua compra' })).toBeVisible()
+
+  await page.goto('/perfil')
+  const profileEns = page.locator('#profile-ens')
+  await profileEns.fill('colecionadora.eth')
+  await expect(profileEns).toHaveValue('colecionadora')
+  await page.getByRole('button', { name: 'Salvar perfil', exact: true }).click()
+  await expect(page.getByText('Perfil atualizado.', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.locator('#profile-ens')).toHaveValue('colecionadora')
+})
