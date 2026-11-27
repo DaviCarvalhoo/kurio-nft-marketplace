@@ -41,8 +41,19 @@ export function HomePage({ search }: { search: CatalogSearch }) {
   const update = (patch: Partial<CatalogSearch>) => {
     void navigate({ to: '/', search: { ...search, ...patch, page: patch.page ?? 1 } })
   }
-  const hero = featured.data?.items[0]
+  const slides = featured.data?.items.slice(0, 3) ?? []
   const secondary = featured.data?.items[1]
+  const [slide, setSlide] = useState(0)
+  const [heroPaused, setHeroPaused] = useState(false)
+  const [heroStopped, setHeroStopped] = useState(false)
+  useEffect(() => {
+    if (slides.length < 2 || heroPaused || heroStopped) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setSlide((current) => (current + 1) % slides.length)
+    }, 5000)
+    return () => window.clearInterval(timer)
+  }, [slides.length, heroPaused, heroStopped])
   const filters = (
     <>
       <div className="filter-panel">
@@ -183,7 +194,17 @@ export function HomePage({ search }: { search: CatalogSearch }) {
           <SlidersHorizontal size={24} />
         </button>
       </form>
-      <section className="home-hero">
+      <section
+        className="home-hero"
+        aria-roledescription="carrossel"
+        aria-label="NFTs em destaque"
+        onMouseEnter={() => setHeroPaused(true)}
+        onMouseLeave={() => setHeroPaused(false)}
+        onFocus={() => setHeroPaused(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setHeroPaused(false)
+        }}
+      >
         <div className="hero-copy">
           <p className="hero-welcome">Bem-vindo à Kurio</p>
           <h1>
@@ -212,23 +233,63 @@ export function HomePage({ search }: { search: CatalogSearch }) {
           </Button>
         </div>
         <div className="hero-art">
-          {hero ? (
-            <NftImage asset={hero.images[0].src} alt={hero.name + ' — ' + hero.collection} high />
+          {slides.length ? (
+            slides.map((nft, i) => (
+              <div
+                key={nft.id}
+                className={'hero-slide' + (i === slide ? ' is-active' : '')}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${i + 1} de ${slides.length}`}
+                aria-hidden={i !== slide}
+              >
+                <NftImage
+                  asset={nft.images[0].src}
+                  alt={nft.name + ' — ' + nft.collection}
+                  high
+                  priority={i === 0}
+                />
+                {(() => {
+                  const inset = featured.data?.items[i + 3]
+                  return (
+                    inset && (
+                      <NftImage
+                        className="hero-inset"
+                        asset={inset.images[0].src}
+                        alt=""
+                        aria-hidden="true"
+                      />
+                    )
+                  )
+                })()}
+              </div>
+            ))
           ) : (
             <div className="shimmer aspect-square" />
           )}
-          {secondary && (
-            <NftImage
-              className="hero-inset"
-              asset={secondary.images[0].src}
-              alt={secondary.name + ' — ' + secondary.collection}
-            />
-          )}
         </div>
-        <div className="hero-dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
+        <div className="hero-dots">
+          {slides.map((nft, i) => (
+            <button
+              key={nft.id}
+              type="button"
+              aria-label={`Mostrar destaque ${i + 1}: ${nft.name}`}
+              aria-current={i === slide}
+              onClick={() => {
+                setSlide(i)
+                setHeroStopped(true)
+              }}
+            />
+          ))}
+          {slides.length > 1 && (
+            <button
+              type="button"
+              className="hero-pause sr-only-focusable"
+              onClick={() => setHeroStopped((stopped) => !stopped)}
+            >
+              {heroStopped ? 'Retomar destaques' : 'Pausar destaques'}
+            </button>
+          )}
         </div>
       </section>
       <section id="catalogo" className="catalog-layout">

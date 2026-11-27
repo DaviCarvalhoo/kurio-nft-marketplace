@@ -388,3 +388,25 @@ test('pagamento segue o Figma: tipo de carteira em lista e ENS com sufixo .eth',
   await page.reload()
   await expect(page.locator('#profile-ens')).toHaveValue('colecionadora')
 })
+
+test('destaque do início é um carrossel: avança sozinho, pontos trocam e pausa existe', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await boot(page)
+  await page.reload()
+  const hero = page.getByRole('region', { name: 'NFTs em destaque' })
+  const dots = hero.locator('.hero-dots button:not(.hero-pause)')
+  await expect(dots).toHaveCount(3)
+  await expect(dots.nth(0)).toHaveAttribute('aria-current', 'true')
+  await page.mouse.move(0, 0)
+  await page.clock.runFor(5100)
+  await expect(dots.nth(1)).toHaveAttribute('aria-current', 'true')
+  await expect(hero.locator('.hero-slide.is-active img').first()).toBeVisible()
+  await dots.nth(2).click()
+  await expect(dots.nth(2)).toHaveAttribute('aria-current', 'true')
+  await page.mouse.move(0, 0)
+  await page.clock.runFor(10_000)
+  await expect(dots.nth(2)).toHaveAttribute('aria-current', 'true')
+  await expect(hero.getByRole('button', { name: 'Retomar destaques' })).toBeAttached()
+})

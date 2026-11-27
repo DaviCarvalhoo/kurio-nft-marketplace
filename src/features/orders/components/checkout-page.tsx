@@ -405,7 +405,7 @@ export function CheckoutPage() {
                 </Button>
                 <button
                   type="button"
-                  className="text-xs text-text-secondary"
+                  className="simulate-refusal text-xs text-text-secondary"
                   onClick={() => {
                     setConnection('refused')
                     setReview(null)

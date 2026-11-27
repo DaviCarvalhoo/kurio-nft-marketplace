@@ -314,7 +314,7 @@
   width: 140px;
   font-weight: 700;
 }
-.hero-art > img {
+.hero-slide > img:first-child {
   width: 450px;
   height: 450px;
   object-fit: cover;
@@ -330,11 +330,74 @@
   display: flex;
   gap: 8px;
 }
-.hero-dots i {
+.hero-art {
+  display: grid;
+  min-width: 0;
+}
+.hero-art > .shimmer {
+  width: 100%;
+  align-self: start;
+}
+.hero-slide {
+  grid-area: 1 / 1;
+  position: relative;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 600ms ease,
+    visibility 0s linear 600ms;
+}
+.hero-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 600ms ease;
+}
+.hero-dots {
+  align-items: center;
+  z-index: 3;
+}
+/* Pontos de 8px do Figma com área de toque de 24px. */
+.hero-dots button:not(.hero-pause) {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 -8px;
+}
+.hero-dots button:not(.hero-pause)::before {
+  content: '';
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--color-primary);
+  opacity: 0.4;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+.hero-dots button[aria-current='true']::before {
+  opacity: 1;
+  transform: scale(1.15);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hero-dots button:not([aria-current='true']):not(.hero-pause):hover::before {
+    opacity: 0.75;
+  }
+}
+.sr-only-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hero-pause:focus {
+  position: absolute;
+  left: calc(100% + 12px);
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--color-text-accent);
 }
 .catalog-layout {
   display: grid;
@@ -1100,7 +1163,7 @@
     padding-left: 24px;
     height: 390px;
   }
-  .hero-art > img {
+  .hero-slide > img:first-child {
     width: 100%;
     height: auto;
   }
@@ -1309,7 +1372,7 @@
     padding-top: 2px;
     position: relative;
   }
-  .hero-art > img {
+  .hero-slide > img:first-child {
     width: 100%;
     height: 138px;
     object-fit: cover;
@@ -1329,7 +1392,7 @@
     bottom: 6px;
     gap: 6px;
   }
-  .hero-dots i {
+  .hero-dots button:not(.hero-pause)::before {
     width: 7px;
     height: 7px;
   }
@@ -3408,5 +3471,149 @@ body:has(.auth-dialog) [data-slot='dialog-overlay'] {
     width: 14px;
     text-align: center;
     color: var(--color-text-secondary);
+  }
+}
+
+/* Hover: um só vocabulário em todo o site. Texto clicável vai para o laranja claro,
+   botões cheios clareiam, contornos acendem e cards sobem a arte. Só em mouse. */
+a,
+button,
+summary,
+select,
+.provider-card,
+.avatar-upload,
+.field input,
+.field textarea,
+.nft-art img,
+.featured-banner img,
+.carousel-dots button::before {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease,
+    transform 250ms ease;
+}
+.featured-banner,
+.nft-art {
+  overflow: hidden;
+}
+@media (hover: hover) and (pointer: fine) {
+  /* Texto e ícones clicáveis */
+  .wordmark:hover,
+  .header-actions > button:hover,
+  .cart-link:hover,
+  .user-menu summary:hover,
+  .user-menu > div a:hover,
+  .user-menu > div button:hover,
+  .breadcrumb a:hover,
+  .catalog-tabs button:hover,
+  .detail-tabs [role='tab']:hover,
+  .sort-control button:hover,
+  .share-links a:hover,
+  .footer-contact a:hover,
+  .footer-links > div > a:hover,
+  .footer-links > div > button:hover,
+  .auth-tabs a:not(.active):hover,
+  .password-input button:hover,
+  .other-wallet:hover,
+  .checkout-coupon > summary:hover,
+  .simulate-refusal:hover,
+  .cart-row a:hover,
+  .edition-picker button:not(:disabled):not([aria-checked='true']):hover,
+  .empty-state a:hover {
+    color: var(--color-text-accent);
+  }
+  .edition-picker button:not(:disabled):not([aria-checked='true']):hover {
+    border-color: var(--color-primary);
+  }
+  .user-menu summary:hover img {
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+  /* Links de texto que já são laranja ganham sublinhado */
+  .breadcrumb a:hover,
+  .footer-contact a:hover,
+  .footer-links > div > a:hover,
+  .footer-links > div > button:hover,
+  .journal article button:hover,
+  .continue-link:hover,
+  .forgot-password:hover,
+  .wallet-section-heading > button:hover,
+  .checkout-coupon > summary:hover,
+  .simulate-refusal:hover,
+  .empty-state a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .provider-hint a:hover {
+    color: var(--color-foreground);
+  }
+  .remove-item:hover {
+    color: var(--color-destructive);
+  }
+
+  /* Cards e banner: a arte aproxima e o título acende */
+  .nft-card-link:hover .nft-art img,
+  .featured-banner:hover img {
+    transform: scale(1.04);
+  }
+  .nft-card-link:hover h3 {
+    color: var(--color-text-accent);
+  }
+  .featured-banner:hover strong {
+    color: var(--color-text-accent);
+  }
+
+  /* Botões cheios clareiam */
+  .newsletter button:hover,
+  .avatar-upload:hover,
+  .stepper button:hover:not(:disabled) {
+    background: var(--color-text-accent);
+  }
+  .social-links a:hover,
+  .favorite-button:hover,
+  .detail-main-art > button:hover {
+    background: var(--color-primary);
+    color: var(--color-ink);
+  }
+
+  /* Contornos acendem */
+  .pagination button:not([aria-current='page']):not(:disabled):hover,
+  .social-auth > button:hover {
+    border-color: var(--color-primary);
+    color: var(--color-text-accent);
+  }
+  .social-auth > button:hover {
+    background: var(--color-surface-card);
+  }
+  .pagination button[aria-current='page']:hover {
+    background: var(--color-text-accent);
+  }
+  .field input:not(:focus):not([readonly]):hover,
+  .field textarea:not(:focus):hover,
+  .field select:not(:disabled):hover,
+  .ens-input:hover,
+  .provider-card:not(:has(input:checked)):not(:has(input:disabled)):hover {
+    border-color: var(--color-secondary);
+  }
+  .thumbnails button:hover {
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+  .carousel-dots button:not([aria-current='true']):hover::before {
+    background: color-mix(in srgb, var(--color-primary) 50%, transparent);
+  }
+
+  /* Menu da conta */
+  .account-menu nav > a:not(.active):hover,
+  .account-menu nav > button:not(:disabled):hover {
+    background: var(--color-surface-dark);
+    color: var(--color-foreground);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nft-card-link:hover .nft-art img,
+  .featured-banner:hover img {
+    transform: none;
   }
 }
