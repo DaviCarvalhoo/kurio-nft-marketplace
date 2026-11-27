@@ -183,8 +183,11 @@ export function WalletsPage({ returnToCheckout = false }: { returnToCheckout?: b
         <div className="wallet-section-heading">
           <h2>Carteira secundária</h2>
           {!secondary && (
-            <button onClick={() => setAddSecondary(!addSecondary)}>
-              {addSecondary ? 'Cancelar' : 'Adicionar carteira secundária'}
+            <button
+              aria-label={addSecondary ? undefined : 'Adicionar carteira secundária'}
+              onClick={() => setAddSecondary(!addSecondary)}
+            >
+              {addSecondary ? 'Cancelar' : 'Adicionar'}
             </button>
           )}
         </div>

@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { Toaster } from '@/components/ui/sonner'
 import { endSession, useLogout, useSession } from '@/features/auth/hooks'
 import { useCart } from '@/features/cart/hooks'
+import { useNft } from '@/features/catalog/hooks'
 import { connectRealtime, disconnectRealtime } from '@/lib/realtime'
 import { queryClient } from '@/lib/query-client'
 import { catalogSearchSchema } from '@/contracts'
@@ -22,6 +23,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
   const searchTrigger = useRef<HTMLButtonElement>(null)
+  const userMenu = useRef<HTMLDetailsElement>(null)
   const searchTimer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(searchTimer.current), [])
   const [notice, setNotice] = useState('')
@@ -61,6 +63,50 @@ export function AppLayout({ children }: { children: ReactNode }) {
   }, [router])
   const location = useRouterState({ select: (state) => state.location })
   const path = location.pathname
+  const nftId = path.startsWith('/nft/') ? decodeURIComponent(path.slice(5)) : ''
+  const nft = useNft(nftId, Boolean(nftId))
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      '/carrinho': 'Carrinho',
+      '/checkout': 'Pagamento',
+      '/entrar': 'Entrar',
+      '/cadastro': 'Criar conta',
+      '/perfil': 'Meu perfil',
+      '/carteiras': 'Carteiras',
+    }
+    const title = nftId
+      ? (nft.data?.name ?? (nft.isError ? 'Página não encontrada' : 'NFT'))
+      : path.startsWith('/pedido/')
+        ? 'Pedido confirmado'
+        : (titles[path] ?? 'Página não encontrada')
+    document.title = path === '/' ? 'Kurio — Marketplace de NFTs' : `${title} | Kurio`
+  }, [path, nftId, nft.data?.name, nft.isError])
+  useEffect(() => {
+    if (userMenu.current) userMenu.current.open = false
+    setNotice('')
+  }, [location.href])
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !userMenu.current?.contains(event.target) &&
+        userMenu.current
+      )
+        userMenu.current.open = false
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && userMenu.current?.open) {
+        userMenu.current.open = false
+        userMenu.current.querySelector('summary')?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [])
   const auth = path === '/entrar' || path === '/cadastro'
   const account = path === '/perfil' || path === '/carteiras'
   const home = path === '/' || auth
@@ -118,7 +164,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <span>{count}</span>
           </Link>
           {session.data ? (
-            <details className="user-menu">
+            <details className="user-menu" ref={userMenu}>
               <summary aria-label="Menu do usuário">
                 {session.data.user.avatar ? (
                   <img src={session.data.user.avatar} alt="Seu avatar" width={30} height={30} />
@@ -126,7 +172,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
                   <User size={22} />
                 )}
               </summary>
-              <div>
+              <div
+                onClick={() => {
+                  if (userMenu.current) userMenu.current.open = false
+                }}
+              >
                 <Link to="/perfil">Meu perfil</Link>
                 <Link to="/carteiras">Carteiras</Link>
                 <button disabled={logout.isPending} onClick={() => logout.mutate()}>

@@ -7,5 +7,9 @@ export const useCatalog = (search: CatalogSearch) =>
     queryKey: keys.catalog(search),
     queryFn: ({ signal }) => catalogApi.list(search, signal),
   })
-export const useNft = (id: string) =>
-  useQuery({ queryKey: keys.nft(id), queryFn: ({ signal }) => catalogApi.detail(id, signal) })
+export const useNft = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: keys.nft(id),
+    queryFn: ({ signal }) => catalogApi.detail(id, signal),
+    enabled,
+  })

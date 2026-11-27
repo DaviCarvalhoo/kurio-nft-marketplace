@@ -182,6 +182,12 @@
   align-items: center;
   position: relative;
 }
+.site-header nav > :focus-visible {
+  outline-offset: -4px;
+}
+.site-header nav > :hover {
+  color: var(--color-text-accent);
+}
 .site-header nav .active {
   color: var(--color-text-accent);
   font-weight: 700;
@@ -464,6 +470,12 @@
   position: relative;
   min-width: 0;
 }
+.nft-card-link {
+  display: block;
+}
+.nft-card-link:focus-visible {
+  outline-offset: -2px;
+}
 .nft-art {
   height: 300px;
   background: var(--color-surface-card);
@@ -492,6 +504,7 @@
   line-height: 24px;
 }
 .nft-card del {
+  white-space: nowrap;
   color: var(--color-secondary);
   font-size: 16px;
   font-weight: 400;
@@ -676,6 +689,25 @@
 .newsletter form {
   display: flex;
   margin: 14px 0;
+  border-radius: 6px;
+}
+/* Campo e botão formam um controle só: o foco contorna o conjunto. */
+.newsletter form:has(:focus-visible),
+.coupon-form > div:has(:focus-visible) {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 3px;
+}
+.newsletter input:focus-visible,
+.newsletter button:focus-visible,
+.coupon-form input:focus-visible,
+.coupon-form button:focus-visible {
+  outline: none;
+}
+.newsletter input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--color-destructive, #e5484d);
+}
+.newsletter-error {
+  margin: -6px 0 10px;
 }
 .newsletter input {
   width: 0;
@@ -1215,6 +1247,13 @@
   .mobile-search input::placeholder {
     color: var(--color-secondary);
   }
+  .mobile-search > div:has(input:focus-visible) {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 3px;
+  }
+  .mobile-search input:focus-visible {
+    outline: none;
+  }
   .mobile-search > button {
     width: 45px;
     min-height: 45px;
@@ -1715,6 +1754,7 @@
 }
 .coupon-form > div {
   display: flex;
+  border-radius: 4px;
 }
 .coupon-form input {
   width: 0;
@@ -3276,6 +3316,40 @@ body:has(.auth-dialog) [data-slot='dialog-overlay'] {
     font-size: 13px;
     gap: 24px;
     white-space: nowrap;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .detail-gallery {
+    grid-template-columns: 65px minmax(0, 560px);
+    min-width: 0;
+    align-items: start;
+    justify-content: center;
+  }
+  .detail-main-art {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .cart-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cart-table-head,
+  .cart-row {
+    grid-template-columns: minmax(0, 1fr) 110px 110px 110px 40px;
+    padding-right: 0;
+  }
+  .cart-line-total,
+  .remove-item {
+    grid-column: auto;
+    grid-row: auto;
+    padding-bottom: 0;
+  }
+  .account-content .wallet-form .form-columns {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .page-gap {

@@ -1,4 +1,5 @@
 ﻿import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import { Facebook, Instagram, Linkedin, Twitter, Youtube } from 'lucide-react'
 import { editorialNotice } from '@/lib/notices'
 
@@ -20,6 +21,7 @@ const benefits = [
   ],
 ]
 export function SiteFooter() {
+  const [newsletterError, setNewsletterError] = useState('')
   return (
     <footer className="site-footer container-page">
       <div className="footer-benefits">
@@ -33,19 +35,33 @@ export function SiteFooter() {
         <div className="newsletter">
           <h3>Antecipe-se ao próximo lançamento</h3>
           <form
+            noValidate
             onSubmit={(e) => {
               e.preventDefault()
+              const input = e.currentTarget.elements.namedItem('email') as HTMLInputElement
+              if (!input.value.trim()) return setNewsletterError('Informe seu e-mail.')
+              if (!input.checkValidity()) return setNewsletterError('Informe um e-mail válido.')
+              setNewsletterError('')
               editorialNotice()
             }}
           >
             <input
+              name="email"
               aria-label="E-mail para novidades"
               type="email"
               placeholder="digite seu e-mail..."
-              required
+              autoComplete="email"
+              aria-invalid={Boolean(newsletterError)}
+              aria-describedby={newsletterError ? 'newsletter-error' : undefined}
+              onChange={() => newsletterError && setNewsletterError('')}
             />
             <button>Enviar</button>
           </form>
+          {newsletterError && (
+            <p className="form-error newsletter-error" id="newsletter-error" role="alert">
+              {newsletterError}
+            </p>
+          )}
           <p>Receba lançamentos selecionados, histórias de criadores e novidades do mercado.</p>
         </div>
       </div>

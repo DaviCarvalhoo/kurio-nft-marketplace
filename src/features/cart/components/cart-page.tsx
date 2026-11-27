@@ -49,13 +49,17 @@ export function QuoteSummary({ quote, receipt = false }: { quote: Quote; receipt
 export function CouponForm({ cart }: { cart: Cart }) {
   const mutation = useCartMutation()
   const [code, setCode] = useState(cart.coupon ?? '')
+  const [missing, setMissing] = useState(false)
+  const invalid = missing || mutation.isError
   return (
     <form
+      noValidate
       className="coupon-form"
       onSubmit={(event) => {
         event.preventDefault()
+        if (!code.trim()) return setMissing(true)
         mutation.mutate(
-          { type: 'coupon', code },
+          { type: 'coupon', code: code.trim() },
           {
             onSuccess: () => toast.success('Cupom aplicado.'),
             onError: (error) => toast.error(errorMessage(error)),
@@ -69,20 +73,22 @@ export function CouponForm({ cart }: { cart: Cart }) {
           id="coupon"
           name="coupon"
           placeholder="Digite o código promocional..."
-          aria-invalid={mutation.isError}
-          aria-describedby={mutation.isError ? 'coupon-error' : undefined}
-          required
+          aria-invalid={invalid}
+          aria-describedby={invalid ? 'coupon-error' : undefined}
           maxLength={40}
           value={code}
-          onChange={(event) => setCode(event.target.value)}
+          onChange={(event) => {
+            setCode(event.target.value)
+            setMissing(false)
+          }}
         />
         <Button type="submit" disabled={mutation.isPending}>
           Aplicar
         </Button>
       </div>
-      {mutation.isError && (
+      {invalid && (
         <p className="form-error" id="coupon-error" role="alert">
-          {errorMessage(mutation.error)}
+          {missing ? 'Digite um código promocional.' : errorMessage(mutation.error)}
         </p>
       )}
       {cart.coupon && (
