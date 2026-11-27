@@ -131,6 +131,8 @@ Cada teste parte de um estado isolado (`window.__kurioMocks.reset()`), com latê
 
 Contra o deploy público (sem subir o Vite): `PLAYWRIGHT_BASE_URL=https://kurio-marketplace-davi.vercel.app pnpm test:e2e`.
 
+`regressions.spec.ts` cobre casos de borda achados em revisão: falha inicial do carrinho no checkout, detalhe por slug em tempo real, edição esgotada pelo teclado, busca pendente ao sair da home, limites do cadastro, checkout sem carteira, limpar filtros de preço, sliders e histórico, foco ao fechar diálogos, desconto no recibo e explorador simulado.
+
 Smoke de ponta a ponta com frames Socket.IO e heartbeat: `node scripts/smoke.mjs` (porta 5177).
 
 ## Reproduzindo os fluxos de falha

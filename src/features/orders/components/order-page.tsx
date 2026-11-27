@@ -1,4 +1,5 @@
-﻿import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useRef, type MouseEvent } from 'react'
 import { MailCheck } from 'lucide-react'
 import { useOrder } from '../hooks'
 import { QuoteItems, QuoteSummary } from '@/features/cart/components/cart-page'
@@ -10,6 +11,14 @@ import { eth } from '@/lib/money'
 export function OrderPage({ id }: { id: string }) {
   const query = useOrder(id)
   const navigate = useNavigate()
+  const explorer = useRef<HTMLDetailsElement>(null)
+  const openExplorer = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    if (!explorer.current) return
+    explorer.current.open = true
+    explorer.current.querySelector('summary')?.focus()
+    explorer.current.scrollIntoView({ block: 'nearest' })
+  }
   if (query.isPending) return <Loading />
   if (query.isError)
     return (
@@ -58,7 +67,7 @@ export function OrderPage({ id }: { id: string }) {
         <div className="receipt-meta">
           <div>
             <b>ID da transação</b>
-            <a href="#explorador-simulado">
+            <a href="#explorador-simulado" onClick={openExplorer}>
               {order.txHash?.slice(0, 12)}…{order.txHash?.slice(-4)}
             </a>
           </div>
@@ -83,15 +92,17 @@ export function OrderPage({ id }: { id: string }) {
             <span>Subtotal</span>
           </div>
           <QuoteItems items={order.snapshot.items} />
-          <QuoteSummary quote={order.snapshot} />
+          <QuoteSummary quote={order.snapshot} receipt />
           <p className="receipt-message">
             Transação confirmada na {order.network}. A propriedade foi transferida para sua carteira
             conectada e registrada na rede simulada.
           </p>
           <Button asChild>
-            <a href="#explorador-simulado">Ver no explorador simulado</a>
+            <a href="#explorador-simulado" onClick={openExplorer}>
+              Ver no explorador simulado
+            </a>
           </Button>
-          <details id="explorador-simulado">
+          <details id="explorador-simulado" ref={explorer}>
             <summary>Explorador simulado · detalhes</summary>
             <p className="break-all">Transação simulada: {order.txHash}</p>
             <p>Pedido: {order.id}</p>

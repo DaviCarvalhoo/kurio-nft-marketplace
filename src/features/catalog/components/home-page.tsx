@@ -25,14 +25,19 @@ export function HomePage({ search }: { search: CatalogSearch }) {
   const [drawer, setDrawer] = useState(false)
   const filterTrigger = useRef<HTMLButtonElement>(null)
   const [q, setQ] = useState(search.q)
+  const homeSearchTimer = useRef<number | undefined>(undefined)
   const [range, setRange] = useState([
     Number(search.minPrice ?? '0.02'),
     Number(search.maxPrice ?? '12.30'),
   ])
   useEffect(() => {
-    window.clearTimeout(homeSearchTimer)
+    window.clearTimeout(homeSearchTimer.current)
     setQ(search.q)
-  }, [search.q])
+    return () => window.clearTimeout(homeSearchTimer.current)
+  }, [search])
+  useEffect(() => {
+    setRange([Number(search.minPrice ?? '0.02'), Number(search.maxPrice ?? '12.30')])
+  }, [search.minPrice, search.maxPrice])
   const update = (patch: Partial<CatalogSearch>) => {
     void navigate({ to: '/', search: { ...search, ...patch, page: patch.page ?? 1 } })
   }
@@ -115,8 +120,17 @@ export function HomePage({ search }: { search: CatalogSearch }) {
         {(search.collections.length > 0 ||
           search.networks.length > 0 ||
           search.minPrice ||
+          search.maxPrice ||
           search.q) && (
-          <button className="text-text-accent" onClick={() => update({ ...catalogSearchDefaults })}>
+          <button
+            className="text-text-accent"
+            onClick={() => {
+              window.clearTimeout(homeSearchTimer.current)
+              setQ(catalogSearchDefaults.q)
+              setRange([0.02, 12.3])
+              void navigate({ to: '/', search: { ...catalogSearchDefaults } })
+            }}
+          >
             Limpar filtros
           </button>
         )}
@@ -139,7 +153,7 @@ export function HomePage({ search }: { search: CatalogSearch }) {
         className="mobile-search"
         onSubmit={(e) => {
           e.preventDefault()
-          window.clearTimeout(homeSearchTimer)
+          window.clearTimeout(homeSearchTimer.current)
           update({ q })
         }}
       >
@@ -152,8 +166,8 @@ export function HomePage({ search }: { search: CatalogSearch }) {
             onChange={(e) => {
               const value = e.target.value
               setQ(value)
-              window.clearTimeout(homeSearchTimer)
-              homeSearchTimer = window.setTimeout(() => update({ q: value }), 350)
+              window.clearTimeout(homeSearchTimer.current)
+              homeSearchTimer.current = window.setTimeout(() => update({ q: value }), 350)
             }}
           />
           <button type="submit" className="sr-only">
@@ -430,4 +444,3 @@ export function HomePage({ search }: { search: CatalogSearch }) {
     </>
   )
 }
-let homeSearchTimer: number | undefined

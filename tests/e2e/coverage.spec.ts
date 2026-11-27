@@ -230,6 +230,27 @@ test('login cabe inteiro na tela e /login leva para /entrar mantendo o destino',
   }
 })
 
+test('fechar o login vindo de área privada leva ao início, e de área pública volta para ela', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'O login é modal só no desktop')
+  await boot(page)
+  for (const start of ['/perfil', '/checkout', '/carteiras']) {
+    await page.goto(start)
+    await expect(page).toHaveURL(/\/entrar\?redirect=/)
+    await page.getByRole('button', { name: 'Fechar' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page).toHaveURL(/\/$/)
+  }
+  await page.goto('/cadastro?redirect=%2Fcarteiras')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/\/$/)
+  await page.goto('/entrar?redirect=%2Fnft%2Fnft-1')
+  await page.getByRole('button', { name: 'Fechar' }).click()
+  await expect(page).toHaveURL(/\/nft\/nft-1$/)
+})
+
 test('barra inferior do celular navega entre início, busca, carrinho e conta', async ({
   page,
 }, testInfo) => {

@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useRef, useState } from 'react'
+﻿import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Mail, Search, Star, Twitter, Linkedin, ShoppingCart } from 'lucide-react'
 import { toast } from 'sonner'
@@ -19,6 +19,7 @@ const Related = lazy(() =>
 export function DetailPage({ id }: { id: string }) {
   const query = useNft(id)
   const [editionId, setEditionId] = useState('standard')
+  const [editionNotice, setEditionNotice] = useState('')
   const [quantity, setQuantity] = useState(1)
   const [image, setImage] = useState(0)
   const [zoom, setZoom] = useState(false)
@@ -26,6 +27,19 @@ export function DetailPage({ id }: { id: string }) {
   const [tab, setTab] = useState('details')
   const cart = useCartMutation()
   const navigate = useNavigate()
+  useEffect(() => {
+    const editions = query.data?.editions
+    const selected = editions?.find((item) => item.id === editionId) ?? editions?.[0]
+    if (!selected || selected.available) return
+    const alternative = editions?.find((item) => item.available > 0)
+    if (alternative) {
+      setEditionId(alternative.id)
+      setQuantity(1)
+      setEditionNotice(`A edição selecionada esgotou. Edição ${alternative.label} selecionada.`)
+    } else {
+      setEditionNotice('Todas as edições deste NFT estão esgotadas.')
+    }
+  }, [query.data, editionId])
   if (query.isPending)
     return (
       <div className="detail-loading">
@@ -148,6 +162,9 @@ export function DetailPage({ id }: { id: string }) {
               ))}
             </div>
           </fieldset>
+          <p className="sr-only" role="status">
+            {editionNotice}
+          </p>
           <div className="detail-buy">
             <div className="buy-quantity">
               <span className="mobile-copy">Qtd.</span>

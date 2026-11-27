@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -43,6 +43,9 @@ export function CheckoutPage() {
   >('disconnected')
   const [review, setReview] = useState<CreateOrderInput | null>(null)
   const [previousQuote, setPreviousQuote] = useState<Quote | null>(null)
+  const reviewTrigger = useRef<HTMLButtonElement>(null)
+  const acceptTrigger = useRef<HTMLButtonElement>(null)
+  const quoteFeedback = useRef<HTMLDivElement>(null)
   const selectedWallet = wallets.data?.find((wallet) => wallet.id === walletId) ?? wallets.data?.[0]
   const attempt = readAttempt(session?.user.id ?? '')
   const {
@@ -146,7 +149,12 @@ export function CheckoutPage() {
       )}
     </div>
   )
-  if (cart.isPending || quote.isPending || wallets.isPending)
+  if (
+    !cart.isError &&
+    !quote.isError &&
+    !wallets.isError &&
+    (cart.isPending || (cart.data && quote.isPending) || wallets.isPending)
+  )
     return (
       <div className="checkout-loading">
         <Loading cards={2} />
@@ -173,9 +181,10 @@ export function CheckoutPage() {
         <Failure
           error={cart.error ?? quote.error ?? wallets.error}
           retry={() => {
-            void cart.refetch()
-            void quote.refetch()
             void wallets.refetch()
+            void cart.refetch().then((result) => {
+              if (!result.isError && cart.data) void quote.refetch()
+            })
           }}
         />
       ) : !cart.data?.items.length ? (
@@ -266,6 +275,14 @@ export function CheckoutPage() {
               </details>
               <QuoteSummary quote={quote.data} />
               <div className="checkout-wallets">
+                {!selectedWallet && (
+                  <p className="provider-hint" role="status">
+                    Cadastre uma carteira para continuar a compra.{' '}
+                    <Link to="/carteiras" search={{ redirect: '/checkout' }}>
+                      Cadastrar carteira
+                    </Link>
+                  </p>
+                )}
                 <div className="wallets-heading">
                   <h2>Carteira conectada</h2>
                   <Link to="/carteiras">Trocar carteira</Link>
@@ -365,7 +382,7 @@ export function CheckoutPage() {
                         : 'Conexão simulada. Nenhuma transação real.'}
                 </p>
               </div>
-              <div aria-live="polite">
+              <div ref={quoteFeedback} tabIndex={-1} aria-live="polite">
                 {previousQuote && (
                   <p className="quote-diff">
                     A cotação mudou: total anterior {eth(previousQuote.total)} ETH → total atual{' '}
@@ -380,6 +397,7 @@ export function CheckoutPage() {
               </div>
               {quote.data.issues.some((issue) => issue.code === 'price_changed') && (
                 <Button
+                  ref={acceptTrigger}
                   disabled={accept.isPending}
                   onClick={() => {
                     setPreviousQuote(quote.data)
@@ -396,9 +414,14 @@ export function CheckoutPage() {
                 type="submit"
                 form="collector-form"
                 className="confirm-checkout"
+                ref={reviewTrigger}
                 aria-label="Revisar compra"
                 disabled={
-                  create.isPending || quote.isFetching || quote.data.issues.length > 0 || !!attempt
+                  !selectedWallet ||
+                  create.isPending ||
+                  quote.isFetching ||
+                  quote.data.issues.length > 0 ||
+                  !!attempt
                 }
               >
                 Confirmar compra
@@ -423,7 +446,16 @@ export function CheckoutPage() {
           if (!open) setReview(null)
         }}
       >
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            if (acceptTrigger.current && !acceptTrigger.current.disabled)
+              acceptTrigger.current.focus()
+            else if (reviewTrigger.current && !reviewTrigger.current.disabled)
+              reviewTrigger.current.focus()
+            else quoteFeedback.current?.focus()
+          }}
+        >
           <DialogTitle className="mb-4 text-xl font-bold">Revise sua compra</DialogTitle>
           <DialogDescription className="mb-6 text-text-secondary">
             Confira os itens e os valores. A cotação será revalidada antes do envio.

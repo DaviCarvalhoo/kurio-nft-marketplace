@@ -22,6 +22,11 @@ function safeRedirect(value?: string) {
     ? value
     : '/'
 }
+// Fechar o login volta para onde o visitante estava; uma área privada mandaria de volta ao login.
+function closeTarget(value?: string) {
+  const target = safeRedirect(value)
+  return /^\/(checkout|perfil|carteiras|pedido)(\/|\?|$)/.test(target) ? '/' : target
+}
 const media = () => window.matchMedia('(min-width: 768px)')
 const subscribe = (notify: () => void) => {
   const query = media()
@@ -34,17 +39,21 @@ function AuthForm({ signup, destination }: { signup: boolean; destination?: stri
   const navigate = useNavigate()
   const schema = z
     .object({
-      name: z.string().optional(),
+      name: z.string().trim().optional(),
       email: z.email('Informe um e-mail válido'),
       password: z.string().min(1, 'Informe a senha'),
       confirmPassword: z.string().optional(),
     })
     .superRefine((data, ctx) => {
       if (signup) {
-        const result = signupSchema.safeParse(data)
+        const result = signupSchema.safeParse({ ...data, username: data.name })
         if (!result.success)
           result.error.issues.forEach((issue) =>
-            ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message }),
+            ctx.addIssue({
+              code: 'custom',
+              path: issue.path[0] === 'username' ? ['name'] : issue.path,
+              message: issue.message,
+            }),
           )
         if (data.password !== data.confirmPassword)
           ctx.addIssue({
@@ -71,10 +80,13 @@ function AuthForm({ signup, destination }: { signup: boolean; destination?: stri
             void navigate({ to: safeRedirect(destination) })
           }
           if (signup)
-            register.mutate(signupSchema.parse({ ...data, username: data.name }), {
-              onSuccess: complete,
-              onError,
-            })
+            register.mutate(
+              { ...data, name: data.name ?? '', username: data.name },
+              {
+                onSuccess: complete,
+                onError,
+              },
+            )
           else login.mutate(loginSchema.parse(data), { onSuccess: complete, onError })
         })}
         className="auth-form"
@@ -236,7 +248,7 @@ export function AuthPage({
         <Dialog
           open
           onOpenChange={(open) => {
-            if (!open) void navigate({ to: safeRedirect(destination) })
+            if (!open) void navigate({ to: closeTarget(destination) })
           }}
         >
           <DialogContent

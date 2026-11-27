@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { applyFieldErrors } from '@/lib/http'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -10,7 +11,15 @@ import { Input } from '@/components/ui/input'
 import { Failure, Loading } from '@/components/layout/feedback'
 import { AccountLayout } from '@/components/layout/account-layout'
 
-function WalletForm({ wallet, kind }: { wallet?: Wallet; kind: 'primary' | 'secondary' }) {
+function WalletForm({
+  wallet,
+  kind,
+  onSaved,
+}: {
+  wallet?: Wallet
+  kind: 'primary' | 'secondary'
+  onSaved?: () => void
+}) {
   const mutation = useSaveWallet()
   const {
     register,
@@ -75,7 +84,10 @@ function WalletForm({ wallet, kind }: { wallet?: Wallet; kind: 'primary' | 'seco
         mutation.mutate(
           { ...data, id: wallet?.id },
           {
-            onSuccess: () => toast.success('Carteira salva.'),
+            onSuccess: () => {
+              toast.success('Carteira salva.')
+              onSaved?.()
+            },
             onError: (error) => applyFieldErrors(error, setError),
           },
         ),
@@ -123,9 +135,15 @@ function WalletForm({ wallet, kind }: { wallet?: Wallet; kind: 'primary' | 'seco
     </form>
   )
 }
-export function WalletsPage() {
+export function WalletsPage({ returnToCheckout = false }: { returnToCheckout?: boolean }) {
+  const navigate = useNavigate()
   const query = useWallets()
   const [addSecondary, setAddSecondary] = useState(false)
+  const onSaved = returnToCheckout
+    ? () => {
+        void navigate({ to: '/checkout' })
+      }
+    : undefined
   if (query.isPending)
     return (
       <AccountLayout active="carteiras">
@@ -150,24 +168,33 @@ export function WalletsPage() {
       <section>
         <div className="wallet-section-heading">
           <h1>Carteira principal</h1>
-          <button onClick={() => setAddSecondary(true)}>Adicionar</button>
         </div>
         <p className="wallet-description">
           Estas carteiras ficam disponíveis no pagamento e para receber NFTs comprados.
         </p>
-        <WalletForm key={primary?.id ?? 'primary'} wallet={primary} kind="primary" />
+        <WalletForm
+          key={primary?.id ?? 'primary'}
+          wallet={primary}
+          kind="primary"
+          onSaved={onSaved}
+        />
       </section>
       <section className="secondary-wallet">
         <div className="wallet-section-heading">
           <h2>Carteira secundária</h2>
           {!secondary && (
             <button onClick={() => setAddSecondary(!addSecondary)}>
-              {addSecondary ? 'Cancelar' : 'Adicionar'}
+              {addSecondary ? 'Cancelar' : 'Adicionar carteira secundária'}
             </button>
           )}
         </div>
         {secondary || addSecondary ? (
-          <WalletForm key={secondary?.id ?? 'secondary'} wallet={secondary} kind="secondary" />
+          <WalletForm
+            key={secondary?.id ?? 'secondary'}
+            wallet={secondary}
+            kind="secondary"
+            onSaved={onSaved}
+          />
         ) : (
           <p>Você ainda não adicionou uma carteira secundária.</p>
         )}

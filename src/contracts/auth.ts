@@ -27,7 +27,12 @@ export const passwordSchema = z
 export const signupSchema = loginSchema.extend({
   name: z.string().trim().min(2, 'Informe seu nome').max(100),
   password: passwordSchema,
-  username: z.string().trim().min(2).max(60).optional(),
+  username: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60, 'Use até 60 caracteres no nome de usuário.')
+    .optional(),
 })
 export const sessionSchema = z.object({
   token: z.string(),

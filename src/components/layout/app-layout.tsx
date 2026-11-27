@@ -9,6 +9,7 @@ import { endSession, useLogout, useSession } from '@/features/auth/hooks'
 import { useCart } from '@/features/cart/hooks'
 import { connectRealtime, disconnectRealtime } from '@/lib/realtime'
 import { queryClient } from '@/lib/query-client'
+import { catalogSearchSchema } from '@/contracts'
 const SiteFooter = lazy(() =>
   import('./site-footer').then((module) => ({ default: module.SiteFooter })),
 )
@@ -21,6 +22,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
   const searchTrigger = useRef<HTMLButtonElement>(null)
+  const searchTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(searchTimer.current), [])
   const [notice, setNotice] = useState('')
   useEffect(() => {
     if (!session.isPending)
@@ -63,6 +66,17 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const home = path === '/' || auth
   const favorites = path === '/perfil' && location.searchStr.includes('favoritos')
   const count = cart.data?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0
+  const searchCatalog = (q: string) => {
+    const current = router.state.location
+    void router.navigate({
+      to: '/',
+      search: {
+        ...(current.pathname === '/' ? catalogSearchSchema.parse(current.search) : {}),
+        q,
+        page: 1,
+      },
+    })
+  }
   return (
     <div
       className={`app-shell ${home ? 'is-home' : ''} ${auth ? 'is-auth' : ''} ${account ? 'is-account' : ''} ${path.startsWith('/nft/') ? 'is-detail' : ''} ${path === '/carrinho' ? 'is-cart' : ''} ${path === '/checkout' ? 'is-checkout' : ''} ${path.startsWith('/pedido/') ? 'is-order' : ''}`}
@@ -90,7 +104,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <button onClick={editorialNotice}>Aprenda</button>
         </nav>
         <div className="header-actions">
-          <button ref={searchTrigger} aria-label="Abrir busca" onClick={() => setMenuOpen(true)}>
+          <button
+            aria-label="Abrir busca"
+            onClick={(event) => {
+              searchTrigger.current = event.currentTarget
+              setMenuOpen(true)
+            }}
+          >
             <Search size={23} />
           </button>
           <Link to="/carrinho" className="cart-link" aria-label={`Carrinho, ${count} itens`}>
@@ -127,7 +147,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       <Sheet
         open={menuOpen}
         onOpenChange={(open) => {
-          if (!open) window.clearTimeout(searchTimer)
+          if (!open) window.clearTimeout(searchTimer.current)
           setMenuOpen(open)
         }}
       >
@@ -143,9 +163,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
             className="stack mt-6"
             onSubmit={(event) => {
               event.preventDefault()
-              window.clearTimeout(searchTimer)
+              window.clearTimeout(searchTimer.current)
               const q = String(new FormData(event.currentTarget).get('q'))
-              void router.navigate({ to: '/', search: { q } })
+              searchCatalog(q)
               setMenuOpen(false)
             }}
           >
@@ -153,13 +173,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
               className="search-input"
               aria-label="Buscar NFTs"
               name="q"
-              defaultValue={new URLSearchParams(location.searchStr).get('q') ?? ''}
+              defaultValue={catalogSearchSchema.parse(location.search).q}
               placeholder="Explorar coleções"
               onChange={(event) => {
                 const q = event.target.value
-                window.clearTimeout(searchTimer)
-                searchTimer = window.setTimeout(() => {
-                  void router.navigate({ to: '/', search: { q } })
+                window.clearTimeout(searchTimer.current)
+                searchTimer.current = window.setTimeout(() => {
+                  searchCatalog(q)
                 }, 350)
               }}
             />
@@ -205,7 +225,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <button
             className="tabbar-center"
             aria-label="Buscar NFTs"
-            onClick={() => setMenuOpen(true)}
+            onClick={(event) => {
+              searchTrigger.current = event.currentTarget
+              setMenuOpen(true)
+            }}
           >
             <ScanLine size={26} />
           </button>
@@ -227,4 +250,3 @@ export function AppLayout({ children }: { children: ReactNode }) {
     </div>
   )
 }
-let searchTimer: number | undefined

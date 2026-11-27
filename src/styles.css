@@ -2958,7 +2958,6 @@ body:has(.auth-dialog) [data-slot='dialog-overlay'] {
     font-size: 13px;
   }
   .receipt-body .quote-summary > div:nth-child(1),
-  .receipt-body .quote-summary > div:nth-child(2),
   .receipt-body .quote-summary small {
     display: none;
   }
@@ -3000,7 +2999,6 @@ body:has(.auth-dialog) [data-slot='dialog-overlay'] {
     margin-top: 20px;
   }
   .receipt-body .quote-summary > div:nth-child(1),
-  .receipt-body .quote-summary > div:nth-child(2),
   .receipt-body .quote-summary small {
     display: none;
   }

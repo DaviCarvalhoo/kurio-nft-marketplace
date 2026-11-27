@@ -1,4 +1,4 @@
-﻿import { Link } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { lazy, Suspense, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -15,7 +15,7 @@ const Related = lazy(() =>
   import('@/components/layout/related').then((module) => ({ default: module.Related })),
 )
 
-export function QuoteSummary({ quote }: { quote: Quote }) {
+export function QuoteSummary({ quote, receipt = false }: { quote: Quote; receipt?: boolean }) {
   return (
     <dl className="quote-summary">
       {[
@@ -23,16 +23,26 @@ export function QuoteSummary({ quote }: { quote: Quote }) {
         ['Desconto do lançamento', quote.discount],
         ['Taxa de rede', quote.networkFee],
         ['Total', quote.total],
-      ].map(([label, value]) => (
-        <div key={label} className={label === 'Total' ? 'quote-total' : ''}>
-          <dt>{label}</dt>
-          <dd>
-            {label === 'Desconto do lançamento' && '(-) '}
-            {eth(value)} ETH
-          </dd>
-          {label === 'Taxa de rede' && <small>Taxa estimada</small>}
-        </div>
-      ))}
+      ]
+        .filter(
+          ([label]) => !receipt || label !== 'Desconto do lançamento' || Number(quote.discount) > 0,
+        )
+        .map(([label, value]) => (
+          <div key={label} className={label === 'Total' ? 'quote-total' : ''}>
+            <dt>
+              {label}
+              {receipt &&
+                label === 'Desconto do lançamento' &&
+                quote.coupon &&
+                ` (${quote.coupon})`}
+            </dt>
+            <dd>
+              {label === 'Desconto do lançamento' && '(-) '}
+              {eth(value)} ETH
+            </dd>
+            {label === 'Taxa de rede' && <small>Taxa estimada</small>}
+          </div>
+        ))}
     </dl>
   )
 }

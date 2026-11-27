@@ -1,5 +1,5 @@
 import { io, type Socket } from 'socket.io-client'
-import { realtimeEventSchema } from '@/contracts'
+import { realtimeEventSchema, type Nft } from '@/contracts'
 import { queryClient } from '../query-client'
 import { keys } from '../query-keys'
 
@@ -68,6 +68,13 @@ export function connectRealtime(userId: string | null, token: string | null) {
     if (seen.size > 2000) seen.delete(seen.values().next().value!)
     versions.set(key, event.version)
     if (event.type === 'nft.updated') {
+      queryClient.setQueriesData<Nft>(
+        {
+          queryKey: keys.nfts,
+          predicate: ({ state }) => (state.data as Nft | undefined)?.id === event.payload.id,
+        },
+        (previous) => (previous && previous.version >= event.version ? previous : event.payload),
+      )
       queryClient.setQueryData(
         keys.nft(event.payload.id),
         (previous: { version: number } | undefined) =>

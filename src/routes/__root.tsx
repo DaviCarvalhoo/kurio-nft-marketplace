@@ -1,4 +1,4 @@
-import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router'
+import { createRootRouteWithContext, Link, Outlet, useRouter } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
 import { AppLayout } from '@/components/layout/app-layout'
 import { Failure } from '@/components/layout/feedback'
@@ -19,5 +19,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       </Button>
     </>
   ),
-  errorComponent: ({ error, reset }) => <Failure error={error} retry={reset} />,
+  errorComponent: RootError,
 })
+// Falha antes da página carregar (ex.: sessão indisponível): mantém o layout e refaz o carregamento da rota.
+function RootError({ error, reset }: { error: unknown; reset: () => void }) {
+  const router = useRouter()
+  return (
+    <AppLayout>
+      <h1>Não foi possível carregar esta página</h1>
+      <Failure
+        error={error}
+        retry={() => {
+          reset()
+          void router.invalidate()
+        }}
+      />
+    </AppLayout>
+  )
+}
