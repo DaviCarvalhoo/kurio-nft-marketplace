@@ -13,12 +13,9 @@ import {
 import { queryClient } from '@/lib/query-client'
 import { toast } from 'sonner'
 import { errorMessage } from '@/lib/http'
+import { scenarioLabels } from '../scenario-labels'
 
 export function MocksPage() {
-  const [scenario, setScenario] = useState<Scenario>(
-    window.__kurioMocks?.getScenario() ?? 'default',
-  )
-  const [connected, setConnected] = useState(true)
   if (!window.__kurioMocks)
     return (
       <>
@@ -32,6 +29,19 @@ export function MocksPage() {
       <p className="text-text-secondary">
         Configure os cenários de rede, altere o banco e transmita eventos pelo Socket.IO.
       </p>
+      <SimulationPanel />
+    </div>
+  )
+}
+
+export function SimulationPanel({ onScenarioChange }: { onScenarioChange?: (s: Scenario) => void }) {
+  const [scenario, setScenario] = useState<Scenario>(
+    window.__kurioMocks?.getScenario() ?? 'default',
+  )
+  const [connected, setConnected] = useState(true)
+  if (!window.__kurioMocks) return null
+  return (
+    <div className="stack simulation-panel">
       <div className="field">
         <Label htmlFor="scenario">Cenário</Label>
         <Select
@@ -40,20 +50,25 @@ export function MocksPage() {
             const next = value as Scenario
             window.__kurioMocks!.setScenario(next)
             setScenario(next)
+            onScenarioChange?.(next)
             void queryClient.invalidateQueries()
+            toast.success('Cenário: ' + scenarioLabels[next].label)
           }}
         >
-          <SelectTrigger id="scenario">
+          <SelectTrigger id="scenario" aria-describedby="scenario-help">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {scenarioNames.map((value) => (
               <SelectItem key={value} value={value}>
-                {value}
+                {scenarioLabels[value].label}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
+        <p className="text-sm text-text-secondary" id="scenario-help">
+          {scenarioLabels[scenario].description}
+        </p>
       </div>
       <div className="field">
         <Label htmlFor="latency">Latência em ms (vazio restaura o cenário)</Label>

@@ -3617,3 +3617,55 @@ select,
     transform: none;
   }
 }
+
+/* Atalho do painel de simulação (só com mocks ativos) */
+.simulation-launcher {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-soft);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  transition: border-color 0.2s, color 0.2s;
+}
+.simulation-launcher.is-active {
+  border-color: var(--color-primary);
+  color: var(--color-text-accent);
+}
+.simulation-launcher:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .simulation-launcher:hover {
+    border-color: var(--color-text-accent);
+    color: var(--color-text-accent);
+  }
+}
+@media (max-width: 767px) {
+  .simulation-launcher {
+    left: 12px;
+    bottom: 102px;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .simulation-launcher span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

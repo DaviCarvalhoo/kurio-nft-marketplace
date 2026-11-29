@@ -61,7 +61,7 @@ Cupons: **KURIO10** aplica 10% de desconto; **GAS0** e **FRETE0** zeram a taxa d
 
 ## Cenários reproduzíveis
 
-Selecione por `/?scenario=slow`, pelo painel **/dev/mocks** ou pela API abaixo. O cenário é mantido nas navegações e no refresh. O reset restaura banco, sessão, carrinho, favoritos, carteiras, pedidos, timers e latência. Ele retorna ao início.
+Selecione por `/?scenario=slow`, pelo botão flutuante **Simulação** (canto inferior esquerdo, em qualquer tela, mostra o cenário ativo), pelo painel **/dev/mocks** ou pela API abaixo. O cenário é mantido nas navegações e no refresh. O reset restaura banco, sessão, carrinho, favoritos, carteiras, pedidos, timers e latência. Ele retorna ao início.
 
 | Cenário                        | Resultado                                                                     |
 | ------------------------------ | ----------------------------------------------------------------------------- |
@@ -113,6 +113,8 @@ pnpm exec playwright show-report
 ```
 
 Cada teste parte de um estado isolado (`window.__kurioMocks.reset()`), com latência, prazo dos pedidos e disparo de eventos controlados pela API de mocks. O REST passa pelos handlers MSW e o tempo real pelo `socket.io-client` real. Relatório HTML em `playwright-report/`; traces e screenshots das falhas em `test-results/`. Um worker, para resultados estáveis.
+
+**CI:** a cada push e pull request, o GitHub Actions (`.github/workflows/ci.yml`) roda lint, typecheck, build e a suíte E2E completa em desktop e mobile, e anexa relatório e traces quando algo falha. A regressão visual fica fora do CI porque as baselines versionadas são geradas no Windows e a renderização de fontes do Linux gera diferenças de pixel sem relação com o layout.
 
 | Roteiro do desafio                                           | Onde                                      |
 | ------------------------------------------------------------ | ----------------------------------------- |

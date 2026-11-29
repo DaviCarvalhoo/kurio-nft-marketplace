@@ -15,6 +15,7 @@ const SiteFooter = lazy(() =>
   import('./site-footer').then((module) => ({ default: module.SiteFooter })),
 )
 import { editorialNotice } from '@/lib/notices'
+import { SimulationLauncher } from '@/features/dev/components/simulation-launcher'
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const session = useSession()
@@ -296,6 +297,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </Link>
         </nav>
       )}
+      <SimulationLauncher />
       <Toaster />
     </div>
   )
